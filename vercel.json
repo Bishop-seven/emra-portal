@@ -25,6 +25,10 @@
       "destination": "/rutas-gorito.html"
     },
     {
+      "source": "/informe",
+      "destination": "/informe.html"
+    },
+    {
       "source": "/links",
       "destination": "/links.html"
     },
