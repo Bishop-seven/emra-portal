@@ -68,6 +68,11 @@ h2{margin:44px 0 6px;font-size:27px;font-weight:900;color:var(--ink);letter-spac
 .item li{margin:5px 0}
 .item p{margin:6px 0}
 .nota{font-size:13.5px;color:var(--mut)}
+.mini{display:flex;flex-wrap:wrap;gap:18px 26px;margin:4px 0 10px}
+.mini b{display:block;font-size:30px;font-weight:900;color:var(--ink);line-height:1.1;letter-spacing:-.02em}
+.mini span{font-size:13.5px;color:var(--mut)}
+.bloque{margin:10px 0 22px;padding-top:14px;border-top:1.5px solid var(--bd)}
+.bloque h4{margin:0 0 4px;font-size:17px;font-weight:800;color:var(--ink)}
 .sub{margin:14px 0 4px!important;font-size:12px;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:var(--mut)}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:12px 0 4px}
 .figs.uno{grid-template-columns:minmax(0,640px)}
@@ -87,6 +92,9 @@ tr:last-child td{border-bottom:0}
 @media (max-width:560px){.hero{padding:26px 20px;border-radius:22px}.cab .per{margin-left:0;text-align:left}.est{margin-left:0}}
 @media print{body::before,.acceso{display:none}.inf{padding:0}.hero{-webkit-print-color-adjust:exact;print-color-adjust:exact}.item,.kpi{break-inside:avoid}}
 </style>
+<!-- Vercel Web Analytics: medición de visitas -->
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)};</script>
+<script defer src="/_vercel/insights/script.js"></script>
 </head>
 <body>
 <div class="acceso" id="acceso">
@@ -125,6 +133,7 @@ tr:last-child td{border-bottom:0}
       });
     }).then(function(buf){
       inf.innerHTML=new TextDecoder().decode(buf);
+      inf.querySelectorAll('a[href]').forEach(function(l){l.target='_blank';l.rel='noopener'});
       acc.hidden=true;inf.hidden=false;window.scrollTo(0,0);
       try{sessionStorage.setItem(K,clave)}catch(e){}
     });
