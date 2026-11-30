@@ -133,6 +133,7 @@ tr:last-child td{border-bottom:0}
       });
     }).then(function(buf){
       inf.innerHTML=new TextDecoder().decode(buf);
+      inf.querySelectorAll('a[href]').forEach(function(l){l.target='_blank';l.rel='noopener'});
       acc.hidden=true;inf.hidden=false;window.scrollTo(0,0);
       try{sessionStorage.setItem(K,clave)}catch(e){}
     });
