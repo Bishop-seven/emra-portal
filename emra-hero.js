@@ -76,12 +76,27 @@
   var $=function(s){return raiz.querySelector(s);},$$=function(s){return raiz.querySelectorAll(s);};
   var quieto=matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Video de fondo (YouTube, sin sonido, en bucle). La portada se ve mientras carga.
+  // Video de fondo (YouTube, sin sonido, en bucle). La portada se ve mientras carga
+  // y se queda si YouTube devuelve error: el iframe solo aparece cuando realmente reproduce.
   if(!quieto){
     var yt=document.createElement('iframe');yt.className='yt';yt.title='Video de fondo';yt.setAttribute('aria-hidden','true');yt.tabIndex=-1;
     yt.allow='autoplay; encrypted-media';
-    yt.src='https://www.youtube-nocookie.com/embed/'+VIDEO+'?autoplay=1&mute=1&loop=1&playlist='+VIDEO+'&controls=0&rel=0&playsinline=1&modestbranding=1&disablekb=1&iv_load_policy=3';
-    yt.addEventListener('load',function(){setTimeout(function(){yt.classList.add('lista');},900);});
+    yt.referrerPolicy='strict-origin-when-cross-origin';
+    yt.src='https://www.youtube.com/embed/'+VIDEO+'?autoplay=1&mute=1&loop=1&playlist='+VIDEO+'&controls=0&rel=0&playsinline=1&disablekb=1&iv_load_policy=3&enablejsapi=1&origin='+encodeURIComponent(location.origin);
+    function di(m){try{yt.contentWindow.postMessage(JSON.stringify(m),'https://www.youtube.com');}catch(e){}}
+    window.addEventListener('message',function(e){
+      if(e.source!==yt.contentWindow)return;
+      var d;try{d=typeof e.data==='string'?JSON.parse(e.data):e.data;}catch(_){return;}
+      if(!d)return;
+      if(d.event==='onError'){yt.classList.remove('lista');return;}
+      var st=d.event==='onStateChange'?d.info:(d.event==='infoDelivery'&&d.info?d.info.playerState:undefined);
+      if(st===1)yt.classList.add('lista');
+    });
+    yt.addEventListener('load',function(){
+      di({event:'listening',id:'emra-hero',channel:'widget'});
+      di({event:'command',func:'addEventListener',args:['onStateChange'],id:'emra-hero',channel:'widget'});
+      di({event:'command',func:'addEventListener',args:['onError'],id:'emra-hero',channel:'widget'});
+    });
     $('.fondo').appendChild(yt);
   }
 
