@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="/salon-emra/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Salón virtual EMRA · Minería y bienestar en la Región de Antofagasta</title>
+<meta name="description" content="Recorre en 3D el salón virtual de la EMRA, la Estrategia Minera para el Bienestar de la Región de Antofagasta: sus cinco objetivos, las iniciativas y la historia minera del desierto.">
+<link rel="canonical" href="https://portal.emra.cl/salon">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_CL">
+<meta property="og:title" content="Salón virtual EMRA">
+<meta property="og:description" content="Recorre en 3D el salón virtual de la EMRA, la Estrategia Minera para el Bienestar de la Región de Antofagasta: sus cinco objetivos, las iniciativas y la historia minera del desierto.">
+<meta property="og:url" content="https://portal.emra.cl/salon">
+<meta property="og:image" content="https://portal.emra.cl/salon-emra/portada.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+:root{--t:36px}
+@media (pointer:coarse){:root{--t:44px}}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#cfe0ee;font-family:system-ui,sans-serif;color:#22303b}
+#vista{position:fixed;inset:0;width:100%;height:100dvh;display:block;touch-action:none;cursor:grab;outline:none}
+#vista.arrastra{cursor:grabbing}
+.leer{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0}
+#ayuda{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);width:max-content;background:#fff;border-radius:10px;padding:10px 16px;font-size:16px;text-align:center;text-wrap:balance;margin:0}
+#ayuda[hidden]{display:none}
+#pie{position:fixed;left:0;right:0;bottom:0;pointer-events:none;display:flex;flex-direction:column;align-items:center}
+nav{max-width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
+ padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+@media (max-width:760px){nav{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;pointer-events:auto;scrollbar-width:none} nav button{flex:none}}
+#ficha{pointer-events:auto;position:relative;width:min(460px,calc(100% - 24px));background:#fff;border-radius:12px;padding:16px 60px 16px 18px;font-size:16px;line-height:1.45}
+#ficha[hidden]{display:none}
+@media (min-width:761px){#ficha.lado{align-self:flex-start;margin-left:24px;width:350px} nav{gap:6px} nav button{padding:6px 11px!important}}
+#ficha h2{margin:0 0 4px;font-size:20px;line-height:1.2;text-wrap:balance}
+#ficha p{margin:0}
+#ficha small{display:block;margin-top:8px;font-size:14px;color:#51606b}
+#ficha .x{position:absolute;top:6px;right:6px;width:44px;height:44px;border:0;border-radius:8px;background:none;color:#22303b;font-size:24px;line-height:1;cursor:pointer}
+#ficha .x:hover{background:#eef2f5}
+.accion{min-height:44px;padding:8px 16px;border:0;border-radius:8px;background:#22303b;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.accion:hover{background:#3a4c5a}
+#hacer{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px} #hacer:empty{display:none}
+.accion.dos{background:#e6ecf0;color:#22303b} .accion.dos:hover{background:#d5dee4}
+#panel{margin:0;border:0;padding:0;background:#fff;color:#22303b;font-size:17px;line-height:1.5;width:min(520px,100vw);max-width:none;height:100dvh;max-height:none;inset:0 0 0 auto;overscroll-behavior:contain}
+#panel::backdrop{background:rgba(20,28,36,.35);overflow:hidden;overscroll-behavior:contain}
+@media (max-width:760px){#panel{width:100%;height:auto;max-height:82dvh;inset:auto 0 0 0;border-radius:16px 16px 0 0}}
+#panel header{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;padding:10px 10px 10px 22px;border-bottom:1px solid #dde4e9}
+#panel h1{margin:0;font-size:22px;line-height:1.2;text-wrap:balance;outline:none}
+#panel header button{flex:none;width:44px;height:44px;border:0;border-radius:8px;background:none;color:inherit;font-size:26px;line-height:1;cursor:pointer}
+#panel header button:hover{background:#eef2f5}
+#cuerpo{padding:18px 22px max(28px,env(safe-area-inset-bottom))}
+#cuerpo h2{font-size:20px;line-height:1.3;margin:0 0 12px;text-wrap:pretty}
+#cuerpo h3{font-size:17px;margin:18px 0 6px}
+#cuerpo p{margin:0 0 12px} #cuerpo ul{margin:0;padding-left:22px} #cuerpo li{margin:0 0 8px}
+#cuerpo a{color:#00629a} #cuerpo .nota{margin-top:20px;font-size:15px;color:#51606b}
+#cuerpo .vision{font-size:24px;line-height:1.35;font-weight:600;text-wrap:pretty}
+.oes{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:20px}
+.oes button{min-height:48px;border:3px solid var(--c);border-radius:8px;background:#fff;color:#22303b;font:700 16px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+.oes button[aria-pressed=true]{background:var(--c)}
+#cuerpo details{border-bottom:1px solid #dde4e9} #cuerpo summary{min-height:48px;padding:11px 0;font-weight:600;cursor:pointer}
+#cuerpo summary span{font-weight:400;color:#51606b} #cuerpo .fichas{list-style:none;padding:0;margin-bottom:20px} #cuerpo .fichas li{padding:8px 0;margin:0;border-bottom:1px solid #dde4e9} #cuerpo details ul{list-style:none;padding:0 0 10px} #cuerpo details li{margin:0;padding:8px 0}
+#cuerpo li small{display:block;font-size:15px;color:#51606b}
+.pt{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;background:var(--c)}
+.video{display:flex;width:100%;gap:12px;align-items:center;justify-content:space-between;min-height:56px;margin:0 0 8px;padding:10px 16px;border:0;border-radius:8px;background:#eef2f5;color:#22303b;font:600 16px/1.35 system-ui,sans-serif;text-align:left;cursor:pointer}
+.video:hover{background:#dfe7ec} .video[aria-pressed=true]{background:#FAA900} .video span{flex:none;font-weight:400}
+#cine{margin-bottom:16px} #cine iframe{display:block;width:100%;aspect-ratio:16/9;border:0;background:#22303b}
+button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #0090D4;outline-offset:2px}
+#velo{position:fixed;inset:0;background:#f3ece1;opacity:0;pointer-events:none;transition:opacity .35s}
+#velo.on{opacity:1;pointer-events:auto}
+@media (prefers-reduced-motion:reduce){#velo{transition:none}}
+nav button{pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;min-height:var(--t);min-width:var(--t);padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#22303b;font:600 15px system-ui,sans-serif;cursor:pointer}
+nav button:hover{background:#ffe9c2}
+nav button[aria-current=true]{background:#FAA900;color:#22303b}
+button:focus-visible,#vista:focus-visible{outline:3px solid #0090D4;outline-offset:2px}
+#carga{position:fixed;inset:0;display:grid;place-content:center;gap:12px;justify-items:center;background:#f3ece1;font-size:18px;text-align:center;padding:24px}
+#carga[hidden]{display:none}
+#carga progress{width:220px;accent-color:#FF5812}
+</style>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<section class="leer"><h1>Salón virtual de la EMRA</h1>
+<p>Recorrido en 3D por la minería de la Región de Antofagasta, con la Estrategia Minera para el Bienestar de la Región de Antofagasta como punto de partida.</p>
+<p>Puedes visitar los espacios de sus cinco objetivos (calidad de vida, minería sustentable, empresas regionales, institucionalidad y conocimiento), las ruinas de Huanchaca, la oficina salitrera Chacabuco, una mina de cobre, un salar con pozas de litio y un mirador a 2050.</p>
+<p><a href="https://www.emra.cl/" tabindex="-1">Conoce la EMRA en emra.cl</a></p></section>
+<noscript><p>Para recorrer el salón en 3D, activa JavaScript en tu navegador.</p></noscript>
+<canvas id="vista" tabindex="0" aria-label="Recorrido 3D del Salón EMRA. Usa las flechas para caminar o los botones para ir a cada lugar."></canvas>
+<p id="ayuda" role="status">Toca el suelo para caminar. Arrastra para mirar.</p>
+<div id="velo"></div>
+<div id="pie">
+<section id="ficha" aria-live="polite" hidden><h2></h2><p></p><small></small><div id="hacer"></div><button class="x" type="button" aria-label="Cerrar texto">×</button></section>
+<nav aria-label="Lugares del recorrido"></nav>
+</div>
+<dialog id="panel" closedby="any" aria-labelledby="panelT"><header><h1 id="panelT" tabindex="-1" autofocus></h1><form method="dialog"><button aria-label="Cerrar">×</button></form></header><div id="cuerpo"></div></dialog>
+<div id="carga"><span id="cargaTxt">Preparando el salón…</span><progress id="barra" max="100" value="0" aria-label="Carga"></progress></div>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {DRACOLoader} from 'three/addons/loaders/DRACOLoader.js';
+import {VISION,QUE_ES,OBJETIVOS,INICIATIVAS,TERRITORIOS,VIDEOS,GORITO} from './contenido.js';
+import {TEMAS} from './oe1.js';
+import {PAB,BASE,LUGARES,LEJOS2,TOPES,tema,paradaDe,arma} from './pabellones.js';
+import {carga as cargaLuz,viste,vidrio} from './materiales.js';
+import {jardin} from './jardin.js';
+import {creaAgua,creaContacto,pisaContacto,creaPolvo,empolva} from './ambiente.js';
+import {creaMina} from './mina.js';
+import {creaEstacion,creaViaje} from './tren.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+const $=s=>document.querySelector(s), cv=$('#vista'), tactil=matchMedia('(pointer:coarse)').matches, calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Plano (metros, x derecha, y hacia abajo) -> mundo: X=x-32, Z=y-48
+const X=x=>x-32, Z=y=>y-48, OJOS=1.65, PISO=.08;
+const r=new THREE.WebGLRenderer({canvas:cv,antialias:true}); r.setPixelRatio(Math.min(devicePixelRatio,tactil?1.75:2));
+r.shadowMap.enabled=true; r.shadowMap.autoUpdate=false; r.shadowMap.type=THREE.PCFSoftShadowMap; r.toneMapping=THREE.ACESFilmicToneMapping; r.toneMappingExposure=.95;
+const esc=new THREE.Scene(); esc.background=new THREE.Color('#a9c8e2'); esc.fog=new THREE.Fog('#cbd6dc',160,900);
+const pm=new THREE.PMREMGenerator(r); esc.environment=pm.fromScene(new RoomEnvironment(),.04).texture;
+const cam=new THREE.PerspectiveCamera(70,1,.08,1600); cam.rotation.order='YXZ';
+const hemi=new THREE.HemisphereLight('#dcebf7','#b78f66',.9); esc.add(hemi);
+const sol=new THREE.DirectionalLight('#ffe2bd',3); sol.position.set(-75,46,55); sol.castShadow=true; sol.shadow.mapSize.set(tactil?2048:4096,tactil?2048:4096);
+Object.assign(sol.shadow.camera,{left:-62,right:90,top:62,bottom:-62,near:1,far:260}); sol.shadow.bias=-.0004; sol.shadow.normalBias=.05; esc.add(sol);
+let pinta=true, somS=true, somC=true, conS=true; const sombras=()=>{somS=somC=conS=pinta=true; agua?.marca();}; let agua=null; // nada se mueve: las sombras se calculan solo al llegar cada modelo
+
+// ---- grano en los materiales según la posición en el mundo
+const GRANO={Arena:[.5,.22],Hormigon:[1.4,.14],Piso:[.9,.12],Piso_pulido:[.8,.1],Piedra:[5,.5],Tierra_ruinas:[1.2,.3],Acero_corten:[2.5,.3],Madera:[1,.35],Grava:[6,.3]};
+function grano(m,[e,f],tabla){ m.onBeforeCompile=s=>{
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vMun;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMun=(modelMatrix*vec4(position,1.)).xyz;');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>',`#include <common>
+varying vec3 vMun;
+float ha(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
+float ru(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(ha(i),ha(i+vec3(1,0,0)),f.x),mix(ha(i+vec3(0,1,0)),ha(i+vec3(1,1,0)),f.x),f.y),mix(mix(ha(i+vec3(0,0,1)),ha(i+vec3(1,0,1)),f.x),mix(ha(i+vec3(0,1,1)),ha(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+  .replace('#include <color_fragment>',`#include <color_fragment>
+vec3 q=(vMun+200.)*${e.toFixed(2)}${tabla?'*vec3(.6,9.,.6)':''}; float g=ru(q)*.55+ru(q*2.7)*.3+ru(q*7.)*.15; diffuseColor.rgb*=1.+(g-.5)*${(f*2).toFixed(2)};`);
+ }; m.customProgramCacheKey=()=>'g'+e+f+tabla; }
+
+const contactos=creaContacto(r,esc,tactil), polvo=creaPolvo(esc,tactil); if(calmo) polvo.ve(false);
+const solidos=[]; let detalle=()=>{}; // plantas y rocas: más detalle en las que están cerca
+const draco=new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'), conLuz=cargaLuz(pm,esc);
+new GLTFLoader().setDRACOLoader(draco).load('salon.glb',async g=>{ const luces=await conLuz.catch(()=>null); // si falla la luz calculada, queda la luz simple
+  g.scene.traverse(o=>{ if(!o.isMesh) return; const zona=/^S_/.test(o.name)?'salon':/^E_/.test(o.name)?'plaza':/^P_/.test(o.name)?'pabellon':null; if(zona){ o.material=o.material.clone(); o.geometry.setAttribute('uvLuz',o.geometry.attributes.uv); } const m=o.material, n=m.name.replace(/ /g,'_');
+    const vid=n==='Vidrio'; o.castShadow=!vid&&!/Logo|Mapa|Video/.test(n)&&n!=='Arena'; o.receiveShadow=!vid;
+    if(vid){m.transparent=true;m.depthWrite=false;m.roughness=.04;m.envMapIntensity=.6; if(luces) vidrio(m);} else solidos.push(o); m.envMapIntensity=luces?(vid||zona==='salon'||zona==='pabellon'?1:.8):vid?.6:.45;
+    if(/^Logo_|^Mapa|^Video/.test(n)) o.material=Object.assign(new THREE.MeshBasicMaterial({map:m.map,transparent:m.transparent,side:THREE.DoubleSide,toneMapped:false}),{name:m.name}); // colores exactos
+    if(/^Material_|^tripo/.test(n)){m.metalnessMap=null;m.metalness=0;m.roughnessMap=null;m.roughness=/^tripo/.test(n)?.4:.85;}
+    if(luces&&/^Material_|^tripo/.test(n)) m.envMap=luces.dentro;
+    if(!(luces&&viste(m,n,zona))&&GRANO[n]) grano(m,GRANO[n],n==='Madera');
+    if(n==='Arena') pisaContacto(m);
+    if(m.map) m.map.anisotropy=8;
+  });
+  { const t=g.scene.getObjectByName('Trabajador'); if(t){ t.position.set(X(TRA[0]),-.035,Z(TRA[1])); t.rotation.set(0,TRA[2],0); t.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.name='trabajador'; m.envMap=null; m.envMapIntensity=1.2; m.roughness=.8;
+     m.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=max(vec3(0.),mix(vec3(dot(diffuseColor.rgb,vec3(.3333))),pow(diffuseColor.rgb,vec3(.9)),1.35))*vec3(1.16,1.08,1.);'); }; });
+     } } // se aviva el color
+  if(luces){ hemi.intensity=.3; esc.fog.color.set('#c9d3da'); }
+  else for(const [x,y] of [[27.5,48],[36.5,48],[11,36]]){ const l=new THREE.PointLight('#ffe6c8',20,16,1.6); l.position.set(X(x),2.4,Z(y)); esc.add(l); }
+  jardin(new GLTFLoader().setDRACOLoader(draco),esc,luces,sombras).then(f=>{detalle=f;pinta=true;window.plantas=true;}).catch(e=>console.warn('Sin plantas',e));
+  sombras();
+  esc.add(g.scene); ponGorito(new GLTFLoader().setDRACOLoader(draco),luces); $('#carga').hidden=true; if(modo==='salon'&&!camino&&!arriba) ficha(...TXT[0]); precarga(); pinta=true; window.listo=true;
+},e=>{ $('#barra').value=e.total?100*e.loaded/e.total:50; },()=>{ $('#cargaTxt').textContent='No se pudo cargar el salón. Recarga la página.'; });
+
+// ---- zona caminable: grilla de 25 cm con obstáculos del plano [x,y,ancho,alto]
+const TRA=[30.2,26,.2]; // el trabajador de la fundición, sobre la arena, junto al muro de las ruinas: x, y, giro
+const OB=[
+ [22.75,41.75,.25,1.65],[22.75,44.8,.25,6.4],[22.75,52.6,.25,1.65],[41,41.75,.25,1.65],[41,44.8,.25,6.4],[41,52.6,.25,1.65], // muros del salón
+ [23,41.8,7.8,.2],[33.2,41.8,7.8,.2],[23,54,7.4,.25],[33.58,54,7.4,.25],                                                   // ventanal y fachada
+ [30,47.2,4,1.6],[23.6,45.8,1,4.4],[24.6,49.2,1.6,1],[37.2,46.6,.7,2.8],[35,43.9,3.2,.4],[28.6,47.5,1.05,1],[TRA[0]-.4,TRA[1]-.4,.8,.8],[24.25,33.9,2.5,.8],[54.9,77.3,1.2,2.4], // mesa, sofá, banca, mapa, Gorito, trabajador, portal a Chacabuco
+ [5,44.5,12,7],[47,44.5,12,7],[21,58,8,7],[35,58,8,7],[43.7,69.7,7.6,7.6],
+ [12.9,72.6,5.2,2.8],[18.4,72.1,.95,1.8],[13.4,71.4,1,1.1],                                                                       // auto eléctrico, cubos y cargador
+ [-14.1,24.8,18.3,57.6],[1.6,110.4,7.6,2],[-5.6,110,6,2.2],[-14.1,111,8,1.2],[14.3,110.3,2.4,2],[15.3,106,.4,4.4],                  // límite oeste, cerros de sal, pozo y cañería
+ [20.7,104.4,3.7,.15],[20.7,104.4,.15,3.7],[20.7,107.95,3.7,.15],[24.2,104.4,.15,.95],[24.2,107.1,.15,.95],[24.3,105.3,5.1,.12],[24.3,107.1,5.1,.12], // mirador del salar
+ ...[10.5,0,-10.5].flatMap(x=>[98,87.5].map(y=>[x+.1,y+.1,8.8,7.8])),                                                       // pozas
+ [-14.1,112,43.6,14.2],[62.5,112,41.6,14.2],[29.5,125.15,33,1],[29.5,113,.2,12.4],[34.3,113,.2,8.1],[34.4,121,28.1,.2],[62.3,121,.2,4.5],[36,121.3,.15,1.4],...[39,45,51].map(x=>[x-.1,121.3,.2,.65]),[39.2,121.3,11.6,.55],[40.2,121.9,3.4,.6],[46.4,121.9,3.4,.6], // estación del tren
+ [9.7,31.75,2.6,1.5],[6.75,34.7,1.5,2.6],[9.7,38.75,2.6,1.5],...TOPES];                                               // jardines y mirador
+for(const [x,y] of [[5,30],[5,54],[47,30],[47,54]]){ const f=x<32?x+11.75:x, a=x<32?x:x+11.75, p=y<48?38:58;
+ OB.push([a,y,.25,12],[x,y,12,.25],[x,y+11.75,12,.25],[f,y,.25,p-.82-y],[f,p+.82,.25,y+12-p-.82]); }
+// máquinas: [centro x, centro y, medio largo, medio ancho, dirección x, dirección y]
+const CAM=[63,84,7.9,4.3,-.8,.6], PAL=[86,104,17,8.7,-.53,-.85];
+const MIN=[53.6,89.3]; // el minero de hoy, frente al camión
+const EOL=[97,72]; // el aerogenerador que se visita
+const enMaq=(x,y,R)=>Math.hypot(x-MIN[0],y-MIN[1])<.45+R||Math.hypot(x-EOL[0],y-EOL[1])<5.2+R||Math.hypot(x-93.3,y-66.5)<2.2+R||[CAM,PAL].some(([a,b,L,A,p,q])=>{const u=x-a,v=y-b;return Math.abs(u*p+v*q)<L+R&&Math.abs(u*q-v*p)<A+R;});
+const LX=-14,LY=24.8,HX=104,HY=126,C=.25,W=Math.ceil((HX-LX)/C),H=Math.ceil((HY-LY)/C),R=.3, libre=new Uint8Array(W*H).fill(1);
+for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=LX+(i+.5)*C,y=LY+(j+.5)*C; if(OB.some(([a,b,w,h])=>x>a-R&&x<a+w+R&&y>b-R&&y<b+h+R)||enMaq(x,y,R)) libre[j*W+i]=0;}
+const ix=(x,y)=>{const i=Math.floor((x-LX)/C),j=Math.floor((y-LY)/C);return i<0||j<0||i>=W||j>=H?-1:j*W+i;};
+const ok=(x,y)=>{const k=ix(x,y);return k>=0&&!!libre[k];};
+const pto=k=>[LX+(k%W+.5)*C,LY+(Math.floor(k/W)+.5)*C];
+function cercano(x,y){ if(ok(x,y)) return ix(x,y); let b=-1,d=6; for(let k=0;k<W*H;k++) if(libre[k]){const [a,c]=pto(k),q=Math.hypot(a-x,c-y); if(q<d){d=q;b=k;}} return b; }
+function recta(a,b){const n=Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1])/.1);for(let i=0;i<=n;i++)if(!ok(a[0]+(b[0]-a[0])*i/n,a[1]+(b[1]-a[1])*i/n))return false;return true;}
+function ruta(x0,y0,x1,y1){ // A* y luego se alisa
+ const s=cercano(x0,y0),t=cercano(x1,y1); if(s<0||t<0) return null; const G=new Float32Array(W*H).fill(1e9),V=new Int32Array(W*H).fill(-1),ti=t%W,tj=Math.floor(t/W);
+ const h=k=>Math.hypot(k%W-ti,Math.floor(k/W)-tj), cu=[]; // cubetas por prioridad
+ const mete=(k,p)=>{const b=Math.floor(p*2);(cu[b]??=[]).push(k);}; G[s]=0; mete(s,h(s)); let fin=false;
+ for(let b=0;b<cu.length&&!fin;b++) while(cu[b]?.length){const k=cu[b].pop(); if(k===t){fin=true;break;} const i=k%W,j=Math.floor(k/W);
+  for(let dj=-1;dj<2;dj++)for(let di=-1;di<2;di++){ if(!di&&!dj)continue; const a=i+di,c=j+dj; if(a<0||c<0||a>=W||c>=H)continue; const n=c*W+a; if(!libre[n]||(di&&dj&&(!libre[j*W+a]||!libre[c*W+i])))continue;
+   const g=G[k]+Math.hypot(di,dj); if(g<G[n]-1e-4){G[n]=g;V[n]=k;mete(n,Math.max(g+h(n),b/2));} } }
+ if(!fin) return null; const P=[]; for(let k=t;k>=0;k=V[k])P.push(pto(k)); P.reverse(); P[0]=[x0,y0]; if(ok(x1,y1))P[P.length-1]=[x1,y1];
+ const S=[P[0]]; let i=0; while(i<P.length-1){let j=P.length-1; while(j>i+1&&!recta(P[i],P[j]))j--; S.push(P[j]); i=j;} return S; }
+
+const PMI=[55.5,78.5,-.927]; // portal al mirador de la mina: x, y, giro
+const POR=[25.5,34.3,.306]; // portal a Chacabuco: x, y, giro
+// ---- lugares: [nombre, x, y, mira x, mira y, altura de la mirada]
+const LUG=[['Entrada',32,66,32,48,2.2],['Mesa',32,50.45,32,47.2,.2],['Muro EMRA',28,50.6,23,48,2.1],['Pantalla',36.4,49.6,41,48,2],['Mapa',36.6,47,36.6,44.1,1.3],['Huanchaca',32,34.6,32.2,16,3.2],['Chacabuco',26.25,36.7,POR[0],POR[1],1.6],['Mirador 2050',42.8,73.5,48,73.5,8],['Camión',49.5,87.5,62,85,3.4],['Pala',61,103.5,82,99.5,7.6],['Gorito',29.9,51.3,29.1,48,.35],['Calidad de vida',14.4,37.4,8.5,35.6,1.5],['Salud',11,35.3,11,30.4,.75],['Educación',10.5,36,5.4,36,.75],['Agua',11,36.7,11,41.6,.75],['Minero de hoy',50.7,88.3,53.6,89.3,1.35],['Energía del viento',50,104,EOL[0],EOL[1],50],['Al pie de la torre',88.9,79.4,EOL[0],EOL[1],7],['Salar y litio',22,106.2,6,99.4,.1],['Entre las pozas',20.4,96.75,-2,96.6,.4],['Auto eléctrico',20.6,76.6,16.7,73.8,.55],['Mina de cobre',53.4,80.1,PMI[0],PMI[1],1.7],['Viaje en tren',36.7,123.8,53,126.2,2.3],['Desde arriba'],...LUGARES];
+const ORDEN=[0,10,1,11,24,28,32,36,2,3,4,5,6,7,22,21,8,15,9,18,20,23]; // orden de los botones
+let pos=[32,66], yaw=0, pit=.02, cam0=null, camino=null, mira=null, arriba=false, vel=0; const tecl=new Set();
+const ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
+const hacia=(x,y,z)=>{const dx=x-pos[0],dy=y-pos[1];return [Math.atan2(-dx,-dy),Math.atan2(z-OJOS-elev(...pos),Math.hypot(dx,dy))];};
+[yaw,pit]=hacia(32,48,2.2);
+let modo='salon', altura=0, llegada=null, subida=0;
+const nav=$('nav');
+function botones(L){ nav.replaceChildren(...L.map(([t,fn])=>{const b=document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=fn; return b;})); nav.scrollLeft=0; }
+const navSalon=f=>(f??botones)(ORDEN.map(i=>[LUG[i][0],()=>ir(i)])); navSalon();
+const marca=i=>{ if(modo==='salon') i=ORDEN.indexOf(i>11&&i<15?11:i===16||i===17?BASE:i===19?18:tema(i)?i-(i-BASE)%4:i); [...nav.children].forEach((b,k)=>b.setAttribute('aria-current',k===i)); const b=nav.children[i]; if(b) nav.scrollTo({left:b.offsetLeft-nav.offsetLeft-(nav.clientWidth-b.offsetWidth)/2,behavior:calmo?'auto':'smooth'});}; marca(0);
+const TXT={0:['Salón EMRA','El punto de partida para conocer la Estrategia Minera para el Bienestar de la Región de Antofagasta.','','Saludar a Gorito',()=>ir(10)],
+ 1:['Los 5 objetivos estratégicos','Cada maqueta de la mesa es un objetivo de la EMRA. Toca una para conocerlo.','','Ver los objetivos',()=>verOE(1)],
+ 2:['Muro EMRA','Qué busca la EMRA y hacia dónde va.','','Leer la visión',()=>verMuro()],
+ 3:['La EMRA en video','Tres videos para entender la estrategia y sus iniciativas.','','Elegir un video',()=>verVideos()],
+ 4:['Iniciativas por territorio','Toca un punto del mapa o abre la lista completa.','','Ver las iniciativas',()=>verMapa()],
+ 10:['Gorito',GORITO[0],'','Escuchar a Gorito',()=>habla()],
+ 11:['Pabellón OE1 · Calidad de vida','Tres necesidades de las comunidades y lo que se está haciendo. Elige por dónde partir.','',...TEMAS.flatMap((t,i)=>[t.n,()=>ir(12+i)]),'Viaje en tren',()=>ir(22)],
+ ...Object.fromEntries(TEMAS.map((t,i)=>[12+i,[t.n,t.maq,'Maqueta de ejemplo. '+t.img,'Ver las iniciativas',()=>verTema(i),'Ir a '+TEMAS[(i+1)%3].n.toLowerCase(),()=>ir(12+(i+1)%3)]])),
+ ...Object.fromEntries(PAB.flatMap((p,i)=>{ const b=BASE+4*i; return [[b,[p.lugar,p.txt,'',...p.temas.flatMap((t,j)=>[t.n,()=>ir(b+1+j)]),...(p.oe===2?['Energía del viento',()=>ir(16)]:['Leer el objetivo '+p.oe,()=>verOE(p.oe)])]],...p.temas.map((t,j)=>{ const o=(j+1)%3; return [b+1+j,[t.n,t.maq,'Maqueta de ejemplo. Imagen digital de la maqueta.','Ver las iniciativas',()=>verFicha(t),'Siguiente: '+p.temas[o].n,()=>ir(b+1+o)]]; })]; })),
+ 8:['Camión de extracción','Está a tamaño real: unos 15 metros de largo y más de 6 de alto. Los más grandes que trabajan en Chile cargan cerca de 370 toneladas por viaje.','Modelo digital sin marca.','Verlo en la mina',()=>ir(21)],
+ 15:['El minero de hoy','Casco con lámpara, protección para los oídos, respirador, chaleco reflectante y radio: así se trabaja hoy en una faena. En la oficina salitrera de Chacabuco puedes ver a quienes trabajaron hace un siglo.','Personaje: recreación digital.','Viajar a Chacabuco',()=>ir(6)],
+ 16:['Energía del viento','El viento empuja las aspas y su giro mueve un generador que produce electricidad. En la región ya operan parques eólicos que suman más de 2.400 MW. El objetivo 2 de la EMRA incluye «Promover el uso de energías renovables en la industria minera».','Suma según el Compendio Cartográfico del Ministerio de Energía, junio de 2026. Este parque es ilustrativo: no representa un proyecto real en este lugar.','Ir al pie de la torre',()=>ir(17),'Leer el objetivo 2',()=>verOE(2)],
+ 17:['Al pie de la torre','La torre mide 117 metros y cada aspa, unos 62. Está a tamaño real: mira hacia arriba. Una turbina de 3 MW lleva 4,7 toneladas de cobre, y ese cobre sale de la minería.','Dato del cobre: Banco Mundial, en el libro «Minería en Números». Modelo digital sin marca.','Leer el objetivo 2',()=>verOE(2)],
+ 18:['Salar y litio','Bajo la sal hay salmuera: agua muy salada con litio. Se bombea a pozas y el sol la evapora por más de un año, hasta concentrar su litio unas 30 veces. Chile tiene el 31% de las reservas del mundo.','USGS 2024 y revista Metals, 2024. Muestra reducida: las pozas reales son mucho más grandes.','Caminar entre las pozas',()=>ir(19),'Ver el auto eléctrico',()=>ir(20)],
+ 19:['Entre las pozas','Primero cae la sal común y luego las de potasio y magnesio. El litio queda en el líquido, que va a una planta química y se vuelve carbonato de litio. Se evapora mucha agua: por eso cuidar el salar es parte del desafío.','El objetivo 2 de la EMRA incluye «Proteger la biodiversidad de la región». Colores ilustrativos.','Ver el auto eléctrico',()=>ir(20),'Leer el objetivo 2',()=>verOE(2)],
+ 20:['Auto eléctrico','Un mismo auto reúne dos minerales de esta región: el litio de su batería y el cobre de sus motores y cables. Ábrelo para verlos.','Modelo digital sin marca, a tamaño real. Los cubos muestran cuánto litio y cuánto cobre lleva.','Ver su litio',()=>verAuto(1),'Ver su cobre',()=>verAuto(2)],
+ 22:['Un viaje en tren','La EMRA incluye dos trenes entre sus iniciativas de mediano plazo: uno urbano en Antofagasta y otro que la une con Mejillones. Súbete y mira cómo podría ser.','Estación y tren referenciales: no muestran un diseño definitivo.','Subir al tren',()=>entraTren(),'Leer el objetivo 1',()=>verOE(1)],
+ 9:['Pala de cables','Llena los camiones con el mineral del rajo. Las de mayor capacidad cargan uno de los camiones más grandes en solo tres pasadas.','Modelo digital sin marca. Tamaño aproximado al real.']};
+const LEJOS={...LEJOS2,20:[22.2,77.8],5:[31.2,39],1:[32,53.3],2:[28.2,50.9],3:[35.3,49.8],4:[36.5,48.9],8:[46.5,89.5],15:[49.9,88.05],17:[86,82],9:[55,107],10:[29.7,51.7],11:[15.6,37.9],12:[11,37.3],13:[12.6,36],14:[11,34.7]}; // en pantallas verticales se mira desde más atrás
+function ir(i){ let l=LUG[i]; if(LEJOS[i]&&innerWidth<innerHeight) l=[l[0],...LEJOS[i],...l.slice(3)]; $('#ayuda').hidden=true; calla(); marca(i); llegada=null; const F=TXT[i]; if(F) ficha(...F); else $('#ficha').hidden=true; if(innerWidth<innerHeight&&(i===15||i===18||i===19||i>=BASE&&!tema(i))) l=[...l.slice(0,5),{15:.25,18:-4,19:-6.5}[i]??-1.3]; /* más abajo, para que la ficha no tape */ $('#ficha').classList.toggle('lado',i>11&&i<21||i===22||i>=BASE); abreAuto(0); if(i>11&&i<15&&innerWidth>760) l=[...l.slice(0,3),...[[9.75,30.4],[5.4,37.2],[12.25,41.6]][i-12],1.05]; { const t=tema(i); if(t&&innerWidth>760&&innerWidth>innerHeight) l=[...l.slice(0,3),...t.corre,1.05]; } if(i===23){arriba=true;camino=null;mira=null;pinta=true;return;}
+ arriba=false; mira=l; camino=ruta(...pos,l[1],l[2]); if(calmo&&camino){pos=[l[1],l[2]];camino=null;} vel=0; pinta=true; if(i===6) llegada=entraChacabuco; if(i===21) llegada=entraMina; if(i===22) estacion?.llama(); if(i===10) llegada=()=>{ if(!hablando) gesto('saludo'); }; if(i===7) llegada=subeMirador; }
+
+// ---- marca en el suelo
+const aro=new THREE.Mesh(new THREE.RingGeometry(.22,.3,40),new THREE.MeshBasicMaterial({color:'#FF5812',transparent:true,depthWrite:false})); aro.rotation.x=-Math.PI/2; aro.visible=false; esc.add(aro);
+const ray=new THREE.Raycaster(), v2=new THREE.Vector2();
+function toca(cx,cy){ v2.set(cx/innerWidth*2-1,1-cy/cv.clientHeight*2); ray.setFromCamera(v2,cam);
+ if(modo==='chaca'){ const t=ray.intersectObjects(tocables,true)[0]; let o=t?.object; while(o&&o.userData.i===undefined) o=o.parent; o?verChaca(o.userData.i):($('#ficha').hidden=true); return; }
+ if(modo==='mirador'||modo==='mina'||modo==='tren') return; const h=ray.intersectObjects(solidos,false)[0]; if(!h) return; const x=h.point.x+32,y=h.point.z+48;
+ $('#ayuda').hidden=true;
+ if(arriba){ if(ok(x,y)){ pos=pto(ix(x,y)); arriba=false; marca(-1); [yaw,pit]=hacia(32,48,1.8); pinta=true;} return; }
+ const n=h.object.material.name, cerca=(a,b,d)=>Math.hypot(pos[0]-a,pos[1]-b)<d; let q=h.object; while(q&&q.name!=='Gorito') q=q.parent; if(q){ ir(10); return cerca(29.1,48,4.6)?habla():undefined; }
+ if(h.point.y>.75&&h.point.y<1.5&&x>29.9&&x<34.1&&y>47.1&&y<48.9){ if(!cerca(32,48,5.5)) return ir(1); return verOE(Math.max(1,Math.min(5,Math.round((x-30.4)/.8)+1))); }
+ if(/Mapa/.test(n)) return cerca(36.6,44.1,6)?verMapa(puntoMapa(h.uv)):ir(4); if(/Video/.test(n)) return cerca(41,48,7)?verVideos():ir(3); if(/interior/.test(n)) return cerca(23,48,7.5)?verMuro():ir(2); if(/^OE1 /.test(n)){ const i=TEMAS.findIndex(t=>n==='OE1 '+t.k), l=LUG[12+i]; return cerca(l[1],l[2],2.2)?verTema(i):ir(12+i); } if(/^Pab /.test(n)){ const i=paradaDe(n.slice(4)), l=LUG[i]; return cerca(l[1],l[2],2.2)?verFicha(tema(i)):ir(i); } { const k=/^Puerta OE([2-5])$/.exec(n); if(k) return ir(BASE+4*(k[1]-2)); } if(n==='Puerta Chacabuco') return ir(6); if(n==='Puerta mina') return ir(21); if(/^Tren |^Estacion /.test(n)) return cerca(46,124,17)&&/^Tren /.test(n)?entraTren():ir(22); if(n==='Puerta OE1') return ir(11); if(n==='Ventana 2050') return ir(7); if(n==='camion') return ir(8); if(n==='pala') return ir(9); if(n==='minero') return ir(15); if(n==='aerogenerador') return ir(cerca(...EOL,30)?17:16); if(n==='Poza') return ir(cerca(6,97,17)?19:18); if(n==='Salar pieza') return ir(18); if(/^(Auto |Cargador|Pedestal|Cubo)/.test(n)) return cerca(AUT[0],AUT[1],9)&&auto?verAuto(n==='Cubo litio'?1:n==='Cubo cobre'?2:(auto.k+1)%3):ir(20);
+ const p=h.point.y<.45||n==='Mirador salar'||n==='Est hormigon'||n==='Est tactil'?ruta(...pos,x,y):null; if(!p) return; camino=p; mira=null; llegada=null; marca(-1); calla(); $('#ficha').hidden=true; const f=p[p.length-1]; aro.position.set(X(f[0]),PISO+.03+elev(...f),Z(f[1])); aro.visible=true; if(calmo){pos=f;camino=null;aro.visible=false;} pinta=true; }
+let ini=null;
+cv.addEventListener('pointerdown',e=>{ if(ini) return; cv.setPointerCapture(e.pointerId); ini={id:e.pointerId,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,mov:false}; });
+cv.addEventListener('pointermove',e=>{ if(!ini||e.pointerId!==ini.id) return; if(!ini.mov&&Math.hypot(e.clientX-ini.x,e.clientY-ini.y)<8) return; ini.mov=true; cv.classList.add('arrastra'); $('#ayuda').hidden=true; const k=cam.fov/57.3/cv.clientHeight*1.15; if(!arriba){yaw+=(e.clientX-ini.px)*k; pit=Math.max(-1.1,Math.min(1.1,pit+(e.clientY-ini.py)*k)); mira=null;} ini.px=e.clientX; ini.py=e.clientY; pinta=true; });
+const suelta=(e,t)=>{ if(!ini||e.pointerId!==ini.id) return; const m=ini.mov; ini=null; cv.classList.remove('arrastra'); toque=t&&!m; };
+let toque=false, fovMina=66; cv.addEventListener('click',e=>{ if(toque){toque=false; toca(e.clientX,e.clientY);} }); // en «click» y no antes: si no, el mismo toque cerraría el panel recién abierto
+cv.addEventListener('pointerup',e=>suelta(e,true)); cv.addEventListener('pointercancel',e=>suelta(e,false));
+const TK={ArrowUp:'f',KeyW:'f',ArrowDown:'b',KeyS:'b',ArrowLeft:'gi',ArrowRight:'gd',KeyA:'i',KeyD:'d'};
+addEventListener('keydown',e=>{ if($('#panel').open) return; if(e.code==='Escape'&&modo!=='salon') return volver(); if(e.metaKey||e.ctrlKey||!TK[e.code]) return; e.preventDefault(); tecl.add(TK[e.code]); mira=null; if(modo==='salon'){arriba=false; camino=null; llegada=null; aro.visible=false;} $('#ayuda').hidden=true; });
+addEventListener('keyup',e=>tecl.delete(TK[e.code])); addEventListener('blur',()=>tecl.clear());
+function talla(){ const w=innerWidth,h=cv.clientHeight; r.setSize(w,h,false); cam.aspect=w/h; cam.fov=modo==='mina'?fovMina:w<h?82:66; cam.updateProjectionMatrix(); pinta=true; }
+new ResizeObserver(talla).observe(cv); talla();
+
+// ==================== MÁQUINAS a tamaño real
+const MAQ={};
+function maquinas(gl){ for(const [n,M,giro] of [['camion',CAM,Math.atan2(CAM[4],CAM[5])],['pala',PAL,Math.atan2(-PAL[4],-PAL[5])]]) gl.load('maquinas/'+n+'.glb',g=>{ const G=g.scene; G.position.set(X(M[0]),0,Z(M[1])); G.rotation.y=giro;
+  ray.set(new THREE.Vector3(X(M[0]),60,Z(M[1])),new THREE.Vector3(0,-1,0)); const s=ray.intersectObjects(solidos,false)[0]; G.position.y=(s?s.point.y:0)-.06;
+  G.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.name=n; empolva(m); m.metalness=0; m.roughness=.7; m.flatShading=true; m.envMapIntensity=.45; if(m.map) m.map.anisotropy=8; o.castShadow=o.receiveShadow=true; solidos.push(o); }); esc.add(G); MAQ[n]=G; sombras(); (window.maq??=[]).push(n); }); }
+
+// ==================== PARQUE EÓLICO: uno a tamaño real para visitar y una fila en los cerros
+// lejos: [rumbo en grados desde el norte, distancia]; el viento les llega a todos desde el mismo lado
+const FILA=[[27,640],[37,560],[47,650],[57,570],[67,655],[77,575],[88,650],[99,585]], RPM=9, VIENTO=Math.atan2(-.8,.6);
+let eolico=null;
+function ponEolico(gl){ gl.load('maquinas/aerogenerador.glb',async g=>{ await conLuz.catch(()=>null); const N=n=>g.scene.getObjectByName(n), suelo=(x,z)=>{ ray.set(new THREE.Vector3(x,400,z),new THREE.Vector3(0,-1,0)); return ray.intersectObjects(solidos.filter(o=>o.material.name==='Arena'),false)[0]?.point.y??0; };
+  const mat=N('torre').material; mat.name='aerogenerador'; mat.roughness=.45; mat.metalness=0; mat.envMapIntensity=.5; mat.vertexColors=true;
+  const G=new THREE.Group(), torre=N('torre'), rotor=N('rotor'); G.position.set(X(EOL[0]),suelo(X(EOL[0]),Z(EOL[1])),Z(EOL[1])); G.rotation.y=VIENTO; G.add(torre,rotor); torre.castShadow=torre.receiveShadow=false; solidos.push(torre); esc.add(G);
+  // sombra de la torre en el suelo, siguiendo el terreno
+  { const d=new THREE.Vector2(75,-55).normalize(), P=[],C=[],I=[], n=26; for(let i=0;i<=n;i++){ const t=i/n*80, w=2.3-t*.004; for(const l of [-1,1]){ const x=G.position.x+d.x*t-d.y*l*w, z=G.position.z+d.y*t+d.x*l*w; P.push(x,suelo(x,z)+.07,z); C.push(0,0,0,.42*(1-(i/n)**2)); } if(i<n) I.push(2*i,2*i+2,2*i+1,2*i+1,2*i+2,2*i+3); }
+    const b=new THREE.BufferGeometry(); b.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); b.setAttribute('color',new THREE.Float32BufferAttribute(C,4)); b.setIndex(I); esc.add(new THREE.Mesh(b,new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:THREE.DoubleSide,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))); }
+  // la fila: dos mallas repetidas, una de torres y otra de rotores
+  const ml=mat.clone(); ml.name='fila'; const T=new THREE.InstancedMesh(N('torre_lejos').geometry,ml,FILA.length), Rl=new THREE.InstancedMesh(N('rotor_lejos').geometry,ml,FILA.length), eje=N('rotor_lejos'), base=[], q=new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),VIENTO), uno=new THREE.Vector3(1,1,1);
+  FILA.forEach(([a,d],i)=>{ const x=Math.sin(a/57.296)*d, z=-Math.cos(a/57.296)*d, M=new THREE.Matrix4().compose(new THREE.Vector3(x,suelo(x,z),z),q,uno); T.setMatrixAt(i,M); base.push(M.multiply(new THREE.Matrix4().compose(eje.position,eje.quaternion,uno))); });
+  T.frustumCulled=Rl.frustumCulled=false; esc.add(T,Rl);
+  eolico={G,rotor,q0:rotor.quaternion.clone(),Rl,base,g:.35,par:0,cerca:new THREE.Sphere(new THREE.Vector3(G.position.x,117,G.position.z),66),lejos:base.map(m=>new THREE.Sphere(new THREE.Vector3().setFromMatrixPosition(m),64))}; giraEolico(); pinta=true; window.eolico=true; }); }
+const giroZ=new THREE.Quaternion(), ejeZ=new THREE.Vector3(0,0,1), mGiro=new THREE.Matrix4();
+function giraEolico(){ const e=eolico; e.rotor.quaternion.copy(e.q0).multiply(giroZ.setFromAxisAngle(ejeZ,-e.g)); e.base.forEach((m,i)=>e.Rl.setMatrixAt(i,mGiro.makeRotationZ(-e.g*(1+(i%3-1)*.06)-i*1.37).premultiply(m))); e.Rl.instanceMatrix.needsUpdate=true; }
+// giran solo si se ven: nada bajo techo; de lejos basta con menos cuadros por segundo
+function mueveEolico(dt){ const e=eolico; if(!e) return; const v=modo!=='mirador'||subida>0&&subida<.7; if(e.G.visible!==v){ e.G.visible=v; pinta=true; } if(calmo||modo!=='salon') return; const [x,y]=pos; if(!arriba&&(x>21.5&&x<42.5&&y>41.5&&y<54.5||y<42&&(x<17.5||x>46.5)&&x<60)) return;
+ e.par+=dt; const junto=!arriba&&Math.hypot(x-EOL[0],y-EOL[1])<60; if(e.par<(junto?(tactil?.03:0):(tactil?.06:.04))) return;
+ vista.setFromProjectionMatrix(mVista.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); const ve=vista.intersectsSphere(e.cerca)||e.lejos.some(s=>vista.intersectsSphere(s)); if(ve){ e.g+=Math.min(e.par,.1)*RPM*Math.PI/30; giraEolico(); pinta=true; } e.par=0; }
+
+// ==================== SALAR: seis pozas donde el sol concentra la salmuera (muestra reducida)
+const CPOZ=[[10.5,19.5],[0,9],[-10.5,-1.5]], FPOZ=[[98,106],[87.5,95.5]];
+// altura del suelo donde se camina: bordes de las pozas, mirador del salar y su rampa
+function elev(x,y){ if(y>113&&x>29.4) return .62*Math.min(1,(y-113)/8)*(y>121||x<34.6?1:0); if(x>29.4||y<84) return 0; if(x>20.7&&y>104.4&&y<108.1){ if(x<24.3) return 1.22; if(y>105.2&&y<107.3) return Math.max(0,1.22*(29.4-x)/5.1); }
+ const d=Math.max(-10.5-x,x-19.5,87.5-y,y-106), k=Math.max(0,Math.min(1,(3-d)/1.65)); return .28*k*k*(3-2*k); }
+function ponSalar(gl){ gl.load('maquinas/salar.glb',async g=>{ const luces=await conLuz.catch(()=>null), tx=(n,c)=>{ const t=carga.load('tx/sal-'+n+'.webp',()=>{pinta=true;}); if(c) t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t; };
+  const sal=new THREE.MeshStandardMaterial({name:'Sal',color:'#f4f2ee',map:tx('d',1),normalMap:tx('n'),vertexColors:true,roughness:.9,envMapIntensity:luces?.7:.45});
+  // manchas grandes para que el dibujo no se note repetido, y borde que se deshace en la arena
+  const sha=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <color_fragment>','vec3 gr=texture2D(map,vMapUv/7.3).rgb; diffuseColor.rgb*=.72+.36*gr.g;\n#include <color_fragment>\n#ifdef USE_COLOR_ALPHA\n float lu=texture2D(map,vMapUv).g; diffuseColor.a=smoothstep(.34,.6,vColor.a+(lu-.8)*.55+(gr.g-.8)*.5);\n#endif'); };
+  sal.onBeforeCompile=sha; const costra=sal.clone(); costra.onBeforeCompile=sha; Object.assign(costra,{transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+  g.scene.traverse(o=>{ if(!o.isMesh) return; const n=o.material.name; o.receiveShadow=true; o.castShadow=n!=='Poza'&&o.name!=='Costra'&&o.name!=='Pozas';
+   if(n==='Sal') o.material=o.name==='Costra'?costra:sal; else { const m=o.material; m.metalness=0; m.vertexColors=true; m.envMapIntensity=n==='Poza'?.55:luces?.8:.45; m.roughness=n==='Poza'?.07:.75; } if(o.name==='Costra') o.renderOrder=-2; solidos.push(o); });
+  esc.add(g.scene); { const P=[]; g.scene.traverse(o=>{ if(o.isMesh&&/^Poza[ _]/.test(o.name)) P.push(o); }); agua=creaAgua({r,esc,pozas:P,sal:sal.map,tactil,luces}); }
+  pisaContacto(costra);
+  const placa=new THREE.MeshStandardMaterial({name:'Salar pieza',color:'#22303b',roughness:.7,envMapIntensity:.6});
+  ['1 · Salmuera: 0,2 % de litio','2 · Cae la sal común','3 · Sales de potasio','4 · Potasio y magnesio','5 · Sales de magnesio','6 · Salmuera: 6 % de litio'].forEach((t,i)=>{ const c=[0,1,2,2,1,0][i], f=i<3?0:1, l=letrero(t,.24,'#22303b','#ffffff'), G=new THREE.Group(), w=l.geometry.parameters.width; l.material.name='Poza';
+   const b=new THREE.Mesh(new THREE.BoxGeometry(w+.06,.3,.03),placa), p=new THREE.Mesh(new THREE.BoxGeometry(.05,1,.05),placa); l.position.set(0,1.0,.018); b.position.y=1.0; p.position.set(0,.45,-.03); b.castShadow=p.castShadow=true; G.add(l,b,p); G.position.set(X(CPOZ[c][1]-.1),.28,Z(f?95.15-w/2:98.35+w/2)); G.rotation.y=Math.PI/2; esc.add(G); solidos.push(l,b); });
+  { const l=letrero('Salar y litio',.26,'#22303b','#ffffff'); l.material.name='Salar pieza'; const b=new THREE.Mesh(new THREE.BoxGeometry(l.geometry.parameters.width+.06,.32,.04),placa), p=new THREE.Mesh(new THREE.BoxGeometry(.07,1.5,.07),placa), G=new THREE.Group(); l.position.set(0,1.45,.024); b.position.y=1.45; p.position.set(0,.7,-.04); b.castShadow=p.castShadow=true; G.add(l,b,p); G.position.set(X(28.4),PISO-.1,Z(104.5)); G.rotation.y=2.6; esc.add(G); solidos.push(l,b); }
+  sombras(); window.salar=true; }); }
+
+// ==================== AUTO ELÉCTRICO: se abre para mostrar su litio (batería) y su cobre
+const AUT=[15.5,74,1.48]; // x, y, giro
+let auto=null;
+function ponAuto(gl){ gl.load('maquinas/auto.glb',async g=>{ const luces=await conLuz.catch(()=>null), G=g.scene, M={}; G.position.set(X(AUT[0]),PISO,Z(AUT[1])); G.rotation.y=AUT[2];
+  G.traverse(o=>{ if(!o.isMesh) return; const m=M[o.material.name]??=o.material; o.material=m; m.envMapIntensity=luces?1:.6; o.castShadow=true; o.receiveShadow=!/cristal|pintura/.test(m.name); if(/^(Auto (pintura|cristal|negro|goma|llanta)|Cargador|Pedestal|Cubo)/.test(m.name)) solidos.push(o); });
+  const N=n=>G.getObjectByName(n), piel=['Auto pintura','Auto cristal','Auto negro','Auto luz','Auto luz roja'].map(n=>M[n]), dentro=['bandeja','bateria','motores','cobre'].map(N).filter(Boolean);
+  M['Auto luz'].emissive.set('#dff1ff'); M['Auto luz'].emissiveIntensity=.7; M['Auto luz roja'].emissive.set('#c01010'); M['Auto luz roja'].emissiveIntensity=.5;
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(9.5,7.5),new THREE.ShadowMaterial({color:'#1b2230',opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})); s.rotation.x=-Math.PI/2; s.position.set(X(AUT[0])+1.3,PISO+.012,Z(AUT[1])-.6); s.receiveShadow=true; esc.add(s);
+  for(const [t,x,y,l] of [['9 kg de litio',.70,-3.45,1],['83 kg de cobre',1.62,-3.33,2]]){ const e=letrero(t,.085,'#1b2126','#ffffff'); e.material.name=l===1?'Cubo litio':'Cubo cobre'; if(l===1){ e.position.set(x-.246,.80,-y); e.rotation.y=-Math.PI/2; } else e.position.set(x,.80,-y+.246); G.add(e); solidos.push(e); }
+  esc.add(G); auto={k:0,a:0,li:0,cu:0,M,piel,dentro,interior:N('interior')}; pintaAuto(); sombras(); window.auto=true; }); }
+const claro=new THREE.Color('#9fc6d8'), azul=new THREE.Color();
+function pintaAuto(){ const u=auto, {M}=u, a=u.a; u.pint??=M['Auto pintura'].color.clone(); u.dentro.forEach(o=>o.visible=a>.02); u.piel.forEach(m=>{ const t=a>.001||m===M['Auto cristal']&&false; if(m.transparent!==t){ m.transparent=t; m.needsUpdate=true; } m.depthWrite=a<.5; m.opacity=1-a*(m===M['Auto pintura']?.86:m===M['Auto cristal']?.9:.8); });
+ M['Auto pintura'].color.copy(azul.copy(u.pint).lerp(claro,a)); u.interior.traverse(o=>{ if(o.isMesh) o.visible=a<.35; });
+ const L=M['Auto litio'], C=M['Auto cobre']; L.emissive.set('#19b4e6'); L.emissiveIntensity=.55*u.li; L.color.set('#5d686e').lerp(azul.set('#1fa9d6'),u.li); C.emissive.set('#ff6a1f'); C.emissiveIntensity=.42*u.cu; C.metalness=.75*u.cu; C.color.set('#6f6a66').lerp(azul.set('#e08048'),u.cu); pinta=true; }
+function abreAuto(k){ if(auto) auto.k=k; pinta=true; }
+function verAuto(k){ abreAuto(k); marca(20); const f=TXT[20]; if(!k) return ficha(...f), lado();
+ k===1?ficha('El litio de su batería','La batería va en el piso del auto. El litio se mueve de un lado a otro de cada celda, y así guarda y entrega la energía. Un auto como este lleva unos 9 kilos de litio: es el cubo claro.','Agencia Internacional de Energía, 2021, para una batería de 75 kWh. Cubo a escala real, como litio puro.','Ver su cobre',()=>verAuto(2),'Ir al salar',()=>ir(18))
+  :ficha('El cobre que lo mueve','El cobre lleva la electricidad: está en las bobinas de los motores, los cables y también dentro de la batería. Un auto eléctrico usa 83 kilos; uno a bencina, 23. Es el cubo naranjo.','Dato del cobre: ICA, en el libro «Minería en Números». Cubo a escala real.','Ver su litio',()=>verAuto(1),'Ir a la mina',()=>ir(21)); lado(); }
+const lado=()=>$('#ficha').classList.add('lado');
+function mueveAuto(dt){ const u=auto; if(!u) return; const q=calmo?1:dt/.7, va=(v,m)=>v<m?Math.min(m,v+q):Math.max(m,v-q), a=va(u.a,u.k?1:0), l=va(u.li,u.k===1?1:u.k?0:u.li), c=va(u.cu,u.k===2?1:u.k?0:u.cu); if(a===u.a&&l===u.li&&c===u.cu) return; u.a=a; u.li=l; u.cu=c; pintaAuto(); }
+
+// el minero de hoy: se mueve solo cuando está cerca y a la vista, para no gastar batería
+let minero=null;
+function ponMinero(gl){ gl.load('maquinas/minero.glb',async g=>{ const luces=await conLuz.catch(()=>null), G=g.scene; G.position.set(X(MIN[0]),0,Z(MIN[1])); G.rotation.y=Math.atan2(-2.9,-.6);
+  ray.set(new THREE.Vector3(X(MIN[0]),60,Z(MIN[1])),new THREE.Vector3(0,-1,0)); const s=ray.intersectObjects(solidos.filter(o=>o.material.name==='Arena'),false)[0]; G.position.y=s?s.point.y:0;
+  G.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.name='minero'; m.metalness=0; m.envMapIntensity=luces?.8:.45; if(m.map) m.map.anisotropy=8; o.castShadow=true; o.receiveShadow=false; o.frustumCulled=false; });
+  const toca=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,1.8,10),new THREE.MeshBasicMaterial({name:'minero',colorWrite:false,depthWrite:false})); toca.position.set(X(MIN[0]),G.position.y+.9,Z(MIN[1])); toca.visible=true; esc.add(toca); solidos.push(toca);
+  const mx=new THREE.AnimationMixer(G), c=g.animations[0], A=[mx.clipAction(c),mx.clipAction(c.clone())]; A[0].play(); mx.update(0); esc.add(G); sombras();
+  minero={mx,A,k:0,t:0,D:c.duration,bola:new THREE.Sphere(new THREE.Vector3(X(MIN[0]),G.position.y+.9,Z(MIN[1])),1.1)}; window.minero=true; }); }
+const vista=new THREE.Frustum(), mVista=new THREE.Matrix4();
+function mueveMinero(dt){ if(!minero||calmo||modo!=='salon'||arriba||cam.position.distanceTo(minero.bola.center)>26) return; vista.setFromProjectionMatrix(mVista.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); if(!vista.intersectsSphere(minero.bola)) return;
+ const m=minero; m.t+=dt; if(m.t>m.D-.7){ const a=m.A[m.k], b=m.A[m.k^=1]; b.reset().play(); a.crossFadeTo(b,.65,false); m.t=0; } m.mx.update(dt); pinta=true; } // el final se funde con el comienzo
+
+// ==================== VIAJE A CHACABUCO: foto 360 real + personajes
+const carga=new THREE.TextureLoader(), textura=(u,m)=>{const t=carga.load(u,()=>{pinta=true;}); t.colorSpace=THREE.SRGBColorSpace; if(m){t.anisotropy=8;} else {t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;} return t;};
+const HC=2.1, dir=(u,d=1,y=0)=>new THREE.Vector3(Math.cos(u*2*Math.PI)*d,y,Math.sin(u*2*Math.PI)*d); // u: posición horizontal en la foto, 0 a 1
+const vacia=new THREE.DataTexture(new Uint8Array([230,218,200,255]),1,1); vacia.needsUpdate=true;
+const COLOR='\n#include <colorspace_fragment>\n';
+// el portal del camino a Huanchaca es una ventana real a la plaza: muestra la foto según desde dónde se mira
+const puerta=new THREE.ShaderMaterial({name:'Puerta Chacabuco',side:THREE.DoubleSide,uniforms:{t:{value:vacia}},
+ vertexShader:'varying vec3 w; void main(){w=(modelMatrix*vec4(position,1.)).xyz; gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);}',
+ fragmentShader:'uniform sampler2D t; varying vec3 w; void main(){vec3 d=normalize(w-cameraPosition); gl_FragColor=vec4(texture2D(t,vec2(fract(atan(d.z,d.x)/6.2831853),.5+asin(d.y)/3.14159265)).rgb,1.);'+COLOR+'}'});
+function letrero(txt,al,fondo,tinta){ const c=document.createElement('canvas'),k=c.getContext('2d'),F='600 88px system-ui,sans-serif'; k.font=F; c.width=Math.ceil(k.measureText(txt).width)+80; c.height=140; k.font=F; k.fillStyle=fondo; k.fillRect(0,0,c.width,140); k.fillStyle=tinta; k.textBaseline='middle'; k.fillText(txt,40,74);
+ const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return new THREE.Mesh(new THREE.PlaneGeometry(al*c.width/140,al),new THREE.MeshBasicMaterial({map:t,toneMapped:false})); }
+for(const [k,n,x,y,g] of [[2,'Minería sustentable',32,42.03,0],[3,'Empresas regionales',23.02,51.9,1],[4,'Institucionalidad',40.98,44.1,-1],[5,'Conocimiento',40.98,51.9,-1]]){ const l=letrero('OE'+k+' · '+n,.24,['#70AD57','#FF5812','#0090D4','#00BCB6'][k-2],k===4?'#0b1620':'#22303b'); l.material.name='Puerta OE'+k; l.rotation.y=g*Math.PI/2; l.position.set(X(x),3.0,Z(y)); esc.add(l); solidos.push(l); }
+{ const l=letrero('OE1 · Calidad de vida',.24,'#FAA900','#22303b'); l.material.name='Puerta OE1'; l.rotation.y=Math.PI/2; l.position.set(X(23.02),3.0,Z(44.1)); esc.add(l); solidos.push(l); }
+// tapan las esquinas de los marcos que quedaron oscuras en la luz calculada: [x, y, color, mira al este]
+for(const [x,y,c,g] of [[23.125,44.8525,'#e8b02c',1],[40.875,44.8525,'#0f7fc0',0],[40.875,52.6525,'#22ab9c',0],[22.625,43.3475,'#e9a92c',0],[22.625,44.8525,'#e9a92c',0],[22.625,51.1475,'#ee5a22',0],[22.625,52.6525,'#ee5a22',0]]){ const p=new THREE.Mesh(new THREE.PlaneGeometry(.142,.142),new THREE.MeshBasicMaterial({color:c,toneMapped:false})); p.rotation.y=(g?1:-1)*Math.PI/2; p.position.set(X(x),2.7025,Z(y)); esc.add(p); }
+// portal de madera gastada, como las construcciones salitreras: aquí empieza el pasado
+{ const G=new THREE.Group(), AN=1.9, AL=2.75, tx=(u,c)=>{ const t=carga.load('tx/madera-'+u+'.webp',()=>{pinta=true;}); if(c) t.colorSpace=THREE.SRGBColorSpace; t.wrapS=t.wrapT=THREE.RepeatWrapping; t.anisotropy=8; return t; };
+  const pino=new THREE.MeshStandardMaterial({name:'Puerta Chacabuco',color:'#dccbb6',map:tx('d',1),normalMap:tx('n'),roughness:.9,envMapIntensity:.6}), zocalo=new THREE.MeshStandardMaterial({name:'Portal zocalo',color:'#8d8378',roughness:.95,envMapIntensity:.6});
+  const viga=(w,h,d,x,y,z,g=0,m=pino)=>{ const b=new THREE.BoxGeometry(w,h,d), u=b.attributes.uv, n=b.attributes.normal, q=b.attributes.position, largo=w>h; for(let i=0;i<u.count;i++){ const a=largo?q.getX(i):q.getY(i), c=Math.abs(n.getZ(i))>.5?(largo?q.getY(i):q.getX(i)):q.getZ(i); u.setXY(i,(c+x*1.7+y)/1.1,(a+x+y)/1.8); }
+    const o=new THREE.Mesh(b,m); o.position.set(x,y,z); o.rotation.z=g; o.castShadow=o.receiveShadow=true; G.add(o); solidos.push(o); };
+  const e=AN/2; viga(AN+1.3,.14,1.3,0,.07,0,0,zocalo);
+  for(const l of [-1,1]){ viga(.26,AL+.14,.3,l*(e+.13),AL/2+.07,0); viga(.12,.95,.14,l*(e-.2),AL-.2,0,l*Math.PI/4); }
+  viga(AN+1.1,.3,.36,0,AL+.29,0); viga(AN+1.5,.09,.62,0,AL+.485,0);
+  const v=new THREE.Mesh(new THREE.PlaneGeometry(AN,AL),puerta); v.position.set(0,.14+AL/2,-.05); G.add(v); solidos.push(v);
+  for(const l of [1,-1]){ const t=letrero('Viaje a Chacabuco',.23,'#22303b','#f6e7cc'); t.material.name='Puerta Chacabuco'; t.position.set(0,AL+.29,l*.19); if(l<0) t.rotation.y=Math.PI; G.add(t); solidos.push(t); }
+  // su sombra: el piso trae la luz ya calculada, así que se dibuja aparte
+  { const c=Math.cos(POR[2]), q=Math.sin(POR[2]), sx=75/46, sz=-55/46, lx=sx*c-sz*q, lz=sx*q+sz*c, P=[], par=(x0,x1,h0,h1)=>{ const a=[x0+lx*h0,lz*h0], b=[x1+lx*h0,lz*h0], d=[x1+lx*h1,lz*h1], f=[x0+lx*h1,lz*h1]; for(const k of [a,b,d,a,d,f]) P.push(k[0],.03,k[1]); };
+    for(const l of [-1,1]) par(l*(e+.13)-.2,l*(e+.13)+.2,0,AL+.14); par(-e-.65,e+.65,AL+.14,AL+.55);
+    const b=new THREE.BufferGeometry(); b.setAttribute('position',new THREE.Float32BufferAttribute(P,3)); G.add(new THREE.Mesh(b,new THREE.MeshBasicMaterial({color:'#1b2230',transparent:true,opacity:.42,depthWrite:false,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}))); }
+  G.position.set(X(POR[0]),PISO-.02,Z(POR[1])); G.rotation.y=POR[2]; esc.add(G); }
+
+// portal de acero al mirador de la mina: marco oxidado y una vista del rajo
+{ const G=new THREE.Group(), AN=2.6, AL=2.4, ox=new THREE.MeshStandardMaterial({name:'Puerta mina',color:'#8a4526',roughness:.85,envMapIntensity:.6}), ne=new THREE.MeshStandardMaterial({name:'Puerta mina',color:'#22303b',roughness:.7,envMapIntensity:.6});
+  const c=(m,w,h,d,x,y,z,g=0)=>{ const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),m); o.position.set(x,y,z); o.rotation.z=g; o.castShadow=o.receiveShadow=true; G.add(o); solidos.push(o); };
+  c(ne,AN+1.1,.12,1.2,0,.06,0); for(const l of [-1,1]) c(ox,.24,AL+.12,.34,l*(AN/2+.12),AL/2+.12,0); c(ox,AN+.72,.5,.4,0,AL+.37,0);
+  const v=new THREE.Mesh(new THREE.PlaneGeometry(AN,AL),new THREE.MeshBasicMaterial({name:'Puerta mina',map:carga.load('mina/portal.jpg',t=>{ t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; t.needsUpdate=true; pinta=true; }),toneMapped:false,side:THREE.DoubleSide})); v.position.set(0,.12+AL/2,0); G.add(v); solidos.push(v);
+  for(const l of [1,-1]){ const t=letrero('Mirador de la mina',.25,'#8a4526','#ffffff'); t.material.name='Puerta mina'; t.position.set(0,AL+.37,l*.21); if(l<0) t.rotation.y=Math.PI; G.add(t); solidos.push(t); }
+  G.position.set(X(PMI[0]),PISO-.02,Z(PMI[1])); G.rotation.y=PMI[2]; esc.add(G);
+  const s=new THREE.Mesh(new THREE.PlaneGeometry(9,8),new THREE.ShadowMaterial({color:'#1b2230',opacity:.45,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})); s.rotation.x=-Math.PI/2; s.position.set(X(PMI[0])+2.4,PISO+.012,Z(PMI[1])-2); s.receiveShadow=true; esc.add(s); }
+
+const escC=new THREE.Scene(), tocables=[];
+const cielo=new THREE.Mesh(new THREE.SphereGeometry(400,96,48),new THREE.MeshBasicMaterial({map:vacia,side:THREE.BackSide,toneMapped:false})); cielo.scale.x=-1; escC.add(cielo);
+escC.environment=esc.environment; escC.add(new THREE.HemisphereLight('#cfe4ff','#d9bfa8',1.5));
+const solC=new THREE.DirectionalLight('#fff3df',3.4); solC.position.copy(dir(.723,17,24.7)); solC.castShadow=true; solC.shadow.mapSize.set(2048,2048); Object.assign(solC.shadow.camera,{left:-12,right:12,top:12,bottom:-12,near:1,far:60}); solC.shadow.bias=-.0005; solC.shadow.normalBias=.03; escC.add(solC);
+{ const s=new THREE.Mesh(new THREE.PlaneGeometry(40,40),new THREE.ShadowMaterial({opacity:.5})); s.rotation.x=-Math.PI/2; s.position.y=-HC; s.receiveShadow=true; escC.add(s); }
+const FICHAS=[
+ {b:'La plaza',u:.5,p:.03,t:'Oficina salitrera Chacabuco',x:'Se construyó entre 1922 y 1924, y fue la última levantada con el sistema Shanks. Es Monumento Histórico desde 1971. Entre 1973 y 1975 también fue un campo de prisioneros políticos.',s:'Foto 360 del lugar.'},
+ {b:'El trabajador',u:.425,d:3.3,p:-.26,t:'El trabajo del salitre',x:'Los obreros sacaban el caliche de la pampa. En la oficina se molía y se disolvía en agua caliente para separar el salitre.',s:'Personaje: recreación digital.'},
+ {b:'La familia',u:.575,d:3.7,p:-.26,t:'Aquí también se vivía',x:'Alrededor de la industria había casas, plaza y teatro. Hoy, el primer objetivo de la EMRA es «Mejorar la calidad de vida de todas las comunidades y pueblos indígenas de la Región de Antofagasta».',s:'Personajes: recreación digital.'},
+ {b:'El auto',u:.325,d:8,p:-.1,t:'Un paseo por la plaza',x:'Una familia posa en su auto frente al teatro, como en las fotos de la época.',s:'Imagen: recreación digital.'},
+ {b:'Foto antigua',u:.685,d:4.6,p:-.06,t:'El teatro en su época',x:'Compárala con el edificio que tienes a la izquierda.',s:'Fotografía histórica. Autor y fecha por confirmar.'}];
+const pon=(o,i,y=0)=>{ const f=FICHAS[i]; o.position.copy(dir(f.u,f.d,-HC+y)); o.rotation.y=Math.atan2(-o.position.x,-o.position.z); o.userData.i=i; escC.add(o); tocables.push(o); sombras(); };
+let precargado=false;
+function precarga(){ if(precargado) return; precargado=true;
+ const t=carga.load('chacabuco/plaza-'+(tactil||r.capabilities.maxTextureSize<6144?'4k':'6k')+'.webp',()=>{ puerta.uniforms.t.value=t; cielo.material.map=t; cielo.material.needsUpdate=true; pinta=true; window.plaza=true; }); t.colorSpace=THREE.SRGBColorSpace; t.generateMipmaps=false; t.minFilter=THREE.LinearFilter;
+ ciudad(0); const gl=new GLTFLoader(); gl.setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/')); maquinas(gl); ponMinero(gl); ponEolico(gl); ponSalar(gl); ponAuto(gl); pabellon(gl); ponMesa(gl); ponEstacion(gl); ponPabellones(gl);
+ for(const [n,i,gira] of [['trabajador',1,-1.35],['familia',2,0]]) gl.load('chacabuco/'+n+'.glb',g=>{ const G=new THREE.Group(); g.scene.traverse(o=>{ if(o.isMesh){o.castShadow=o.receiveShadow=true; const m=o.material; m.metalnessMap=null; m.metalness=0; m.roughnessMap=null; m.roughness=.85; m.envMapIntensity=.35; if(m.map) m.map.anisotropy=8;} }); g.scene.rotation.y=gira; G.add(g.scene); pon(G,i); });
+ { const an=4.3, al=an*1241/2238, A=new THREE.Group(), m=new THREE.Mesh(new THREE.PlaneGeometry(an,al),new THREE.MeshBasicMaterial({map:textura('chacabuco/auto.webp',1),alphaTest:.45,toneMapped:false,color:'#f2ece4'})); m.position.y=al/2;
+   const c=document.createElement('canvas'); c.width=c.height=128; const k=c.getContext('2d'),q=k.createRadialGradient(64,64,8,64,64,62); q.addColorStop(0,'rgba(40,30,28,.75)'); q.addColorStop(.6,'rgba(40,30,28,.5)'); q.addColorStop(1,'rgba(40,30,28,0)'); k.fillStyle=q; k.fillRect(0,0,128,128);
+   const s=new THREE.Mesh(new THREE.PlaneGeometry(an*1.06,1.7),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false})); s.rotation.x=-Math.PI/2; s.position.set(0,.01,-.35); A.add(s,m); pon(A,3); }
+ { const an=2.3, al=an*716/1134, F=new THREE.Group(), ox=new THREE.MeshStandardMaterial({color:'#7a3a1e',roughness:.8}), caja=(w,h,d,x,y,z)=>{const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),ox); b.position.set(x,y,z); b.castShadow=true; F.add(b);};
+   caja(an+.14,al+.14,.06,0,1.0+al/2,0); caja(.08,1,.08,-an/2+.2,.5,0); caja(.08,1,.08,an/2-.2,.5,0);
+   const m=new THREE.Mesh(new THREE.PlaneGeometry(an,al),new THREE.MeshBasicMaterial({map:textura('chacabuco/teatro-antes.webp',1),toneMapped:false})); m.position.set(0,1.0+al/2,.035); F.add(m); pon(F,4); } }
+
+const espera=ms=>new Promise(k=>setTimeout(k,calmo?0:ms));
+function ficha(t,x,s,...A){ const f=$('#ficha'); /* A: pares texto del botón, acción */ f.hidden=false; f.children[0].textContent=t; f.children[1].textContent=x; f.children[2].textContent=s; f.children[2].hidden=!s; const B=[]; for(let i=0;i<A.length;i+=2) B.push(E('button',{type:'button',className:'accion'+(i&&A.length===4?' dos':''),onclick:A[i+1]},A[i])); $('#hacer').replaceChildren(...B); f.classList.remove('lado'); }
+$('#ficha .x').onclick=()=>{ calla(); $('#ficha').hidden=true; nav.querySelector('[aria-current=true]')?.focus(); };
+let ocupado=false;
+function cambiaNav(L){ const con=nav.contains(document.activeElement); botones(L); if(con) nav.children[0].focus({preventScroll:true}); }
+function verChaca(i,quieto){ const f=FICHAS[i], y=Math.atan2(-Math.cos(f.u*2*Math.PI),-Math.sin(f.u*2*Math.PI)), p=innerWidth<innerHeight?f.p-.16:f.p-.05; marca(i); ficha(f.t,f.x,f.s); if(quieto){yaw=y;pit=p;} else {mira=[];mira.a=[y,p];} pinta=true; }
+async function entraChacabuco(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
+ modo='chaca'; $('#ayuda').hidden=true; cambiaNav([...FICHAS.map((f,i)=>[f.b,()=>verChaca(i)]),['Volver al salón',volver]]); verChaca(0,true); cv.setAttribute('aria-label','Plaza de Chacabuco en 360 grados. Usa las flechas para mirar alrededor.');
+ history.pushState({m:'chaca'},''); $('#velo').classList.remove('on'); ocupado=false; }
+
+// ==================== MIRADOR DE LA MINA: rajo a escala real, se carga solo al visitarlo
+let mina=null, minaEn=0, parM=0, fovA=66;
+const FMINA=[
+ ['El rajo',['rajo'],'Una mina a escala real','Así de grande es uno de los mayores rajos de cobre de la región: 4,6 km de largo y 2,8 km de ancho. Estás parado en el borde. Los puntitos que se mueven en el camino son camiones de 15 metros.','Contorno real de una mina de la región: © colaboradores de OpenStreetMap. Imagen: datos modificados de Copernicus Sentinel-2 (2026). Interior y profundidad aproximados.','Usar binoculares',()=>verMina(1),'Comparar tamaños',()=>verMina(3)],
+ ['Binoculares',['camion'],'Ese puntito era un camión','Es el mismo camión de 15 metros que viste junto al salón. Cada escalón de la mina, llamado banco, mide otros 15 metros de alto, y el camino tiene 40 metros de ancho.','Medidas de bancos y caminos: informe técnico de una mina de la región, 2022.','Mirar el fondo',()=>verMina(2),'Volver a mirar todo',()=>verMina(0)],
+ ['El fondo',['pala'],'Aquí se carga el mineral','La pala llena los camiones, que suben por el camino hasta la planta. La subida es de unos 6 km y toma más de 20 minutos.','Tiempo estimado con el largo y la velocidad de este modelo.','Comparar tamaños',()=>verMina(3),'Volver a mirar todo',()=>verMina(0)],
+ ['Comparar',['comp'],'¿Cuántos estadios caben?','Lo naranjo es el Estadio Regional de Antofagasta, a la misma escala. En la superficie de este rajo caben más de 300 como ese.','Cálculo propio con los contornos de OpenStreetMap.','Usar binoculares',()=>verMina(1),'Volver a mirar todo',()=>verMina(0)]];
+const fovDe=i=>{ const alta=innerWidth<innerHeight; if(i===0) return alta?80:66; const d=mina.ojo.distanceTo([0,mina.punto.camion,mina.punto.pala,mina.punto.comp][i]); return Math.min(60,2*57.3*Math.atan([0,38,62,330][i]*(alta?1.6:1)/d)); };
+function mirada(i){ const p=[mina.punto.rajo,mina.punto.camion,mina.punto.pala,mina.punto.comp][i], v=p.clone().sub(mina.ojo), baja=innerWidth<innerHeight?.2:0; return [Math.atan2(-v.x,-v.z)+(innerWidth>760&&i?fovDe(i)/57.3*.16:0),Math.atan2(v.y,Math.hypot(v.x,v.z))-fovDe(i)/57.3*baja]; }
+function verMina(i,quieto){ minaEn=i; marca(i); ficha(...FMINA[i].slice(2)); lado(); fovA=fovDe(i); if(quieto){ [yaw,pit]=mirada(i); fovMina=fovA; } else { mira=[]; mira.a=mirada(i); } mina.rotulos(FMINA[i][1],fovA,cv.clientHeight); aplicaFov(); pinta=true; }
+function aplicaFov(){ mina.zoom(fovMina); cam.fov=fovMina; cam.updateProjectionMatrix(); }
+async function entraMina(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
+ try{ mina??=await creaMina({gl:new GLTFLoader().setDRACOLoader(draco),camion:MAQ.camion,pala:MAQ.pala}); }catch(e){ console.warn('Sin mina',e); $('#velo').classList.remove('on'); ocupado=false; ficha('No se pudo cargar la mina','Revisa tu conexión e inténtalo otra vez.','','Reintentar',()=>ir(21)); return; }
+ modo='mina'; cam.near=.5; cam.far=60000; $('#ayuda').hidden=true; cambiaNav([...FMINA.map((f,i)=>[f[0],()=>verMina(i)]),['Volver al salón',volver]]); verMina(0,true); cv.setAttribute('aria-label','Mirador de una mina de cobre a rajo abierto. Usa las flechas para mirar alrededor.');
+ history.pushState({m:'mina'},''); $('#velo').classList.remove('on'); ocupado=false; }
+function saleMina(){ cam.near=.08; cam.far=1600; talla(); }
+function pasoMina(dt){ if(Math.abs(fovA-fovMina)>.02){ fovMina=calmo?fovA:fovMina+(fovA-fovMina)*Math.min(1,3.5*dt); aplicaFov(); pinta=true; }
+ if(minaEn===1&&mira?.a) mira.a=mirada(1); if(calmo) return mina.sigue(); parM+=dt; if(parM<(tactil?.045:.03)) return; const ant=minaEn===1&&!ini&&!mira&&!tecl.size?mirada(1):null; mina.mueve(parM); mina.sigue(); if(ant){ const n=mirada(1); yaw+=ang(n[0]-ant[0]); pit+=n[1]-ant[1]; } parM=0; pinta=true; }
+
+// ==================== VIAJE EN TREN: estación afuera y tres paradas en 360
+let estacion=null, viaje=null, parada=0, parT=0;
+function ponEstacion(gl){ conLuz.catch(()=>null).then(luces=>creaEstacion({gl,esc,solidos,letrero,luces,quieto:calmo})).then(e=>{ estacion=e; sombras(); window.tren=true; }).catch(e=>console.warn('Sin estación',e)); }
+const FTREN=[
+ ['Antofagasta',.25,-.06,'Tren urbano Antofagasta','Sistema de tren urbano para reducir la congestión vehicular y ofrecer transporte masivo sostenible en Antofagasta.','Iniciativa del OE1 a mediano plazo. Imagen referencial.','Seguir a Mejillones',()=>verParada(1),'Leer el objetivo 1',()=>verOE(1)],
+ ['Desierto',.25,-.06,'Tren interurbano Antofagasta-Mejillones','Sistema ferroviario interurbano que conecta el área metropolitana. Alta velocidad, estaciones modernas, alternativa al transporte carretero.','Iniciativa del OE1 a mediano plazo. Imagen referencial.','Bajar en Mejillones',()=>verParada(2),'Volver a Antofagasta',()=>verParada(0)],
+ ['Mejillones',.56,-.02,'Dos ciudades, una sola área','El tren es parte de una idea mayor: que Antofagasta y Mejillones coordinen su planificación, transporte y servicios como una sola área metropolitana.','Iniciativa del OE1 a mediano plazo. Imagen referencial.','Volver al salón',()=>volver(),'Leer el objetivo 1',()=>verOE(1)]];
+const miraTren=i=>{ const [,u,p]=FTREN[i], alta=innerWidth<innerHeight; return [Math.atan2(-Math.cos(u*2*Math.PI),-Math.sin(u*2*Math.PI))+(alta?0:.22),p-(alta?.22:0)]; };
+async function verParada(i,ya){ if(ocupado&&!ya) return; const salto=!ya&&(i===2||parada===2);
+ if(salto){ ocupado=true; $('#ficha').hidden=true; $('#velo').classList.add('on'); await espera(360); if(i===2) try{ await viaje.anden; }catch{ $('#velo').classList.remove('on'); ocupado=false; ficha('No se pudo cargar Mejillones','Revisa tu conexión y vuelve a entrar al tren.','','Volver al salón',()=>volver()); return; } if(modo!=='tren') return; }
+ parada=i; viaje.parada(i,ya); marca(i); ficha(...FTREN[i].slice(3)); lado(); if(ya||salto){ mira=null; [yaw,pit]=miraTren(i); } else { mira=[]; mira.a=miraTren(i); } pinta=true;
+ cv.setAttribute('aria-label',['Interior de un tren con vista a la ciudad y el mar.','Interior de un tren que cruza el desierto.','Andén de Mejillones con el tren llegando.'][i]+' Usa las flechas para mirar alrededor.');
+ if(salto){ $('#velo').classList.remove('on'); ocupado=false; } }
+async function entraTren(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; llegada=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
+ try{ viaje??=await creaViaje(); }catch(e){ console.warn('Sin tren',e); $('#velo').classList.remove('on'); ocupado=false; ficha('No se pudo cargar el viaje','Revisa tu conexión e inténtalo otra vez.','','Reintentar',()=>entraTren()); return; }
+ modo='tren'; $('#ayuda').hidden=true; cambiaNav([...FTREN.map((f,i)=>[f[0],()=>verParada(i)]),['Volver al salón',volver]]); await verParada(0,true);
+ history.pushState({m:'tren'},''); $('#velo').classList.remove('on'); ocupado=false; }
+function pasoTren(dt){ if(viaje.mueve(dt,calmo)) pinta=true; }
+
+// ==================== CONTENIDO DEL SALÓN: panel de lectura, videos y voz de Gorito
+const panel=$('#panel'), cuerpo=$('#cuerpo'), CO=['','#FAA900','#70AD57','#FF5812','#0090D4','#00BCB6'];
+const E=(t,p={},...h)=>{const e=document.createElement(t); for(const k in p) k==='style'?e.setAttribute(k,p[k]):e[k]=p[k]; e.append(...h); return e;};
+const enlace=(t,u)=>E('a',{href:u,target:'_blank',rel:'noopener'},t), punto=k=>E('span',{className:'pt',style:'--c:'+CO[k]});
+function abre(t,...h){ calla(); tecl.clear(); camino=null; aro.visible=false; $('#panelT').textContent=t; cuerpo.replaceChildren(...h); if(!panel.open) panel.showModal(); panel.scrollTop=0; }
+panel.addEventListener('close',()=>{ cuerpo.replaceChildren(); cv.focus({preventScroll:true}); }); // al vaciarlo también se detiene el video
+if(!('closedBy' in HTMLDialogElement.prototype)){ // Safari: cerrar al tocar fuera
+ const fuera=e=>{const q=panel.getBoundingClientRect(); return e.clientX<q.left||e.clientX>q.right||e.clientY<q.top||e.clientY>q.bottom;}; let af=false;
+ panel.addEventListener('pointerdown',e=>{af=fuera(e);}); panel.addEventListener('click',e=>{ if(af&&e.detail&&fuera(e)) panel.close(); }); }
+function verOE(k){ const det=E('div'), bs=OBJETIVOS.map(o=>E('button',{type:'button',style:'--c:'+CO[o.k],ariaLabel:'Objetivo '+o.k+': '+o.corto,onclick:()=>pinta1(o.k)},'OE'+o.k));
+ const pinta1=k=>{ const o=OBJETIVOS[k-1]; bs.forEach((b,i)=>b.setAttribute('aria-pressed',i===k-1)); panel.scrollTop=0;
+  det.replaceChildren(E('h2',{},o.t),E('p',{},E('b',{},'Objetivo: '),o.obj),E('h3',{},'¿Qué implica?'),E('ul',{},...o.imp.map(t=>E('li',{},t))),E('p',{className:'nota'},'Texto oficial. ',enlace('Ver este objetivo en emra.cl',o.url))); };
+ abre('Objetivos estratégicos',E('div',{className:'oes',role:'group',ariaLabel:'Elige un objetivo'},...bs),det); pinta1(k); }
+const verTema=i=>verFicha(TEMAS[i]);
+function verFicha(t){ const oe=t.p?.oe??1;
+ abre(t.p?t.n:'Calidad de vida: '+t.n.toLowerCase(),E('p',{},t.sub+'.'),...t.g.flatMap(([e,L])=>[E('h3',{},e),E('ul',{className:'fichas'},...L.map(([n,d,f])=>E('li',{},n,E('small',{},[d,f&&'Ficha de '+f.replace('sept ','septiembre ').replace('oct ','octubre ')+'.'].filter(Boolean).join(' ')))))]),
+  E('button',{type:'button',className:'accion',onclick:()=>verOE(oe)},'Leer el objetivo completo'),E('p',{className:'nota'},'Resumen de las fichas disponibles al 22 de noviembre de 2026. La información actualizada está en la ',enlace('Plataforma de gestión','https://www.emra.cl/plataforma_gestion/'),'.')); }
+// pabellón OE1: tres muros y tres maquetas
+// maquetas sobre los discos de la mesa, cada una con su plaquita apoyada delante 
+function ponMesa(gl){ let faltan=5; [[1,'Calidad de vida'],[2,'Minería sustentable'],[3,'Empresas regionales'],[4,'Institucionalidad'],[5,'Conocimiento']].forEach(([i,txt])=>{ const x=X(30.4+.8*(i-1));
+ const l=letrero('OE'+i+' · '+txt,.068,CO[i],'#22303b'), a=.95; l.position.set(x,.86+.034,Z(48.5)); l.rotation.x=-a; esc.add(l); solidos.push(l);
+ const an=l.geometry.parameters.width, c=new THREE.Mesh(new THREE.BoxGeometry(an+.012,.08,.012),new THREE.MeshStandardMaterial({color:'#22303b',roughness:.6,envMapIntensity:.45})); c.rotation.x=-a; c.position.copy(l.position).add(new THREE.Vector3(0,-.0075*Math.sin(a),-.0075*Math.cos(a))); c.castShadow=true; esc.add(c);
+ gl.load('mesa/oe'+i+'.glb',async g=>{ const luces=await conLuz.catch(()=>null), ao=carga.load('mesa/oe'+i+'-ao.webp',()=>{pinta=true;}); ao.flipY=false;
+  g.scene.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.name='Maqueta mesa'; m.aoMap=ao; m.aoMapIntensity=1; if(luces){ m.envMap=luces.dentro; m.envMapIntensity=2.3; } else m.envMapIntensity=.45; o.castShadow=o.receiveShadow=true; solidos.push(o); });
+  g.scene.scale.setScalar(1.4); g.scene.position.set(x,.915,Z(48));
+  const d=new THREE.Mesh(new THREE.CylinderGeometry(.335,.335,.054,64),new THREE.MeshStandardMaterial({color:CO[i],roughness:.45,name:'Maqueta mesa'})); if(luces){ d.material.envMap=luces.dentro; d.material.envMapIntensity=2; } else d.material.envMapIntensity=.45; d.position.set(x,.888,Z(48)); d.castShadow=d.receiveShadow=true; esc.add(d); solidos.push(d); esc.add(g.scene); sombras(); pinta=true; window.mesa=!--faltan; },undefined,e=>console.warn('Sin maqueta',e)); }); }
+function pabellon(gl){ const F=(k,p,t,c)=>{k.font=p+'px system-ui,sans-serif'; k.fillStyle=c;}, AL=1.95, AN=5.2;
+ TEMAS.forEach((t,i)=>{ const c=document.createElement('canvas'); c.width=1600; c.height=600; const k=c.getContext('2d'); k.fillStyle='#FAA900'; k.fillRect(0,0,1600,600);
+  k.textBaseline='alphabetic'; F(k,'700 104',0,'#22303b'); k.fillText(t.n,48,190); F(k,'500 44',0,'#22303b'); let y=280,l=''; for(const w of t.sub.split(' ')){ if(k.measureText(l+w).width>500){k.fillText(l,48,y);y+=56;l='';} l+=w+' '; } k.fillText(l,48,y);
+  const T=new THREE.CanvasTexture(c); T.colorSpace=THREE.SRGBColorSpace; T.anisotropy=8; const m=new THREE.MeshBasicMaterial({map:T,toneMapped:false,name:'OE1 '+t.k}), p=new THREE.Mesh(new THREE.PlaneGeometry(AN,AL),m), ma=new THREE.Mesh(new THREE.BoxGeometry(AN+.08,AL+.08,.05),new THREE.MeshStandardMaterial({color:'#22303b',roughness:.7,envMapIntensity:.45}));
+  const [x,z,g]=[[11,30.33,0],[5.33,36,Math.PI/2],[11,41.67,Math.PI]][i]; const G=new THREE.Group(); p.position.z=.03; G.add(ma,p); G.position.set(X(x),2.2,Z(z)); G.rotation.y=g; esc.add(G); solidos.push(p);
+  const im=new Image(); im.onload=()=>{ k.drawImage(im,600,0,1000,600); T.needsUpdate=true; pinta=true; }; im.src='oe1/'+t.k+'.jpg'; });
+ gl.load('oe1/maquetas.glb',async g=>{ const luces=await conLuz.catch(()=>null); g.scene.traverse(o=>{ if(!o.isMesh) return; o.material=o.material.clone(); o.material.name='OE1 '+TEMAS.find(t=>o.name.toLowerCase().includes(t.k)).k; if(luces){o.material.envMap=luces.pabellon;} else o.material.envMapIntensity=.45; o.castShadow=o.receiveShadow=true; solidos.push(o); }); esc.add(g.scene); sombras(); window.oe1=true; }); }
+// los otros objetivos: OE2 al aire libre; OE3, OE4 y OE5 en sus pabellones. Se cargan de a uno, para no frenar la entrada
+async function ponPabellones(gl){ const luces=await conLuz.catch(()=>null); let n=0;
+ for(const p of PAB){ try{ await arma(p,{gl,esc,X,Z,PISO,solidos,carga,luces,listo:()=>{pinta=true;}}); n++; }catch(e){ console.warn('Sin pabellón OE'+p.oe,e); }
+  if(p.aire){ const m=new THREE.ShadowMaterial({color:'#1b2230',opacity:.42,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}); // no se dibuja donde el techo del salón ya da sombra: esa viene calculada en el piso
+   m.onBeforeCompile=q=>{ q.vertexShader=q.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vP;').replace('#include <begin_vertex>','#include <begin_vertex>\nvP=(modelMatrix*vec4(position,1.)).xz;');
+    q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vP;\nfloat techo(float h){ vec2 a=vP+vec2(-75.,55.)/46.*h, d=min(a-vec2(-10.4,-7.8),vec2(10.4,7.6)-a); return smoothstep(-.12,.12,min(d.x,d.y)); }').replace('#include <tonemapping_fragment>','gl_FragColor.a*=1.-max(techo(4.17),techo(4.59));\n#include <tonemapping_fragment>'); };
+   const s=new THREE.Mesh(new THREE.PlaneGeometry(12,14.4),m); s.rotation.x=-Math.PI/2; s.position.set(X(42),PISO+.011,Z(34.4)); s.receiveShadow=true; esc.add(s); }
+  sombras(); pinta=true; }
+ window.pabellones=n; }
+function verMuro(){ abre('Visión de la EMRA',E('p',{className:'vision'},VISION),...QUE_ES.map(t=>E('p',{},t)),E('button',{type:'button',className:'accion',onclick:()=>verOE(1)},'Ver los 5 objetivos'),E('p',{className:'nota'},'Texto oficial de ',enlace('emra.cl','https://www.emra.cl/'))); }
+function verVideos(){ const cine=E('div',{id:'cine',hidden:true}), bs=VIDEOS.map(([id,t,d],i)=>E('button',{type:'button',className:'video',ariaPressed:'false',onclick:()=>{ bs.forEach((b,k)=>b.setAttribute('aria-pressed',k===i)); cine.hidden=false; panel.scrollTop=0;
+  cine.replaceChildren(E('iframe',{title:t,allow:'autoplay; encrypted-media; picture-in-picture; fullscreen',allowFullscreen:true,referrerPolicy:'strict-origin-when-cross-origin',src:'https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1&rel=0&playsinline=1&hl=es'})); }},t,E('span',{},d)));
+ abre('La EMRA en video',cine,...bs,E('p',{className:'nota'},'Los videos se reproducen desde YouTube.')); }
+function verMapa(k){ const D=TERRITORIOS.map(([id,n])=>{ const L=INICIATIVAS.filter(x=>x.t===id), d=E('details',{open:id===k},E('summary',{},n+' ',E('span',{},'('+L.length+')')),E('ul',{},...L.map(x=>E('li',{},x.n,E('small',{},...x.oe.map(punto),x.oe.map(o=>'OE'+o).join(' y ')+' · '+(x.p==='corto'?'Corto plazo':'Mediano plazo')))))); d.dataset.t=id; return d; });
+ abre('Iniciativas por territorio',E('p',{},INICIATIVAS.length+' iniciativas de corto y mediano plazo. Toca un territorio para ver las suyas.'),...D,E('p',{className:'nota'},'Datos al 23 de noviembre de 2026. La información actualizada está en la ',enlace('Plataforma de gestión','https://www.emra.cl/plataforma_gestion/'),'.'));
+ const s=D.find(d=>d.open); if(s) panel.scrollTop=s.offsetTop-80; }
+function puntoMapa(uv){ if(!uv) return; const e=1.83,x=uv.x*2560,y=uv.y*2080; let b,m=150; for(const [k,,la,ln] of TERRITORIOS){ if(!la) continue; const q=Math.hypot(150+(5+(ln+70.73)*173)*e-x,2080-100-1026*e+(5+(-20.93-la)*197)*e-y); if(q<m){m=q;b=k;} } return b; }
+// Gorito: audios ya grabados con su voz; el texto aparece junto con cada frase
+let voz=null, turno=0, gorito=null;
+// movimientos: reposo, saludo y dos gestos para hablar. Solo gastan cuando está cerca y a la vista
+function ponGorito(gl,luces){ gl.load('gorito.glb',g=>{ const G=g.scene; G.name='Gorito'; G.scale.setScalar(6.25); G.position.set(X(29.1),PISO,Z(48)); G.rotation.y=20*Math.PI/180;
+  G.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.envMapIntensity=luces?1:.45; if(luces) m.envMap=luces.dentro; if(m.map) m.map.anisotropy=8; o.castShadow=true; o.receiveShadow=false; o.frustumCulled=false; solidos.push(o); });
+  const mx=new THREE.AnimationMixer(G), A={}; for(const c of g.animations) A[c.name]=mx.clipAction(c); A.saludo.setLoop(THREE.LoopOnce); A.saludo.clampWhenFinished=true; A.reposo.play(); mx.update(0); mx.addEventListener('finished',()=>gesto('reposo'));
+  gorito=G; G.userData={mx,A,n:'reposo',par:0,bola:new THREE.Sphere(new THREE.Vector3(X(29.1),.75,Z(48)),.95)}; esc.add(G); sombras(); window.gorito=true; }); }
+function gesto(n){ if(!gorito||calmo) return; const u=gorito.userData; if(u.n===n&&n!=='saludo') return; const a=u.A[u.n], b=u.A[n]; b.reset().play(); if(a!==b) a.crossFadeTo(b,.3,false); u.n=n; }
+function mueveGorito(dt){ if(!gorito||calmo||modo!=='salon'||arriba) return; const u=gorito.userData, quieto=u.n==='reposo'; u.par+=dt; if(cam.position.distanceTo(u.bola.center)>(quieto?4.5:12)||quieto&&u.par<.03) return;
+ vista.setFromProjectionMatrix(mVista.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse)); if(!vista.intersectsSphere(u.bola)){u.par=0;return;} u.mx.update(Math.min(u.par,.06)); u.par=0; pinta=true; }
+function calla(){ turno++; if(voz) voz.pause(); if(hablando) gesto('reposo'); hablando=false; }
+let hablando=false;
+function habla(){ calla(); const yo=turno; voz??=new Audio(); let i=0; const fin=()=>{ hablando=false; gesto('reposo'); ficha('Gorito',GORITO[3],'','Ver los 5 objetivos',()=>verOE(1)); };
+ const sigue=()=>{ if(yo!==turno) return; if(i===GORITO.length) return fin(); ficha('Gorito',GORITO[i],'','Detener',()=>{calla();ficha(...TXT[10]);}); hablando=true; gesto(['saludo','habla','lejos','habla'][i]??'habla'); voz.src='audio/gorito-'+(++i)+'.m4a';
+  voz.play().catch(()=>{ if(yo!==turno) return; calla(); ficha('Gorito',GORITO.slice(0,3).join(' '),'No se pudo reproducir el audio.','Ver los 5 objetivos',()=>verOE(1)); }); };
+ voz.onended=sigue; sigue(); }
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&hablando){ calla(); ficha(...TXT[10]); } });
+
+// ==================== MIRADOR 2050: ventana curva sobre la torre
+const CIU=['Antofagasta','Calama','Mejillones','Tocopilla'], texC=[], MX=45.4, RV=5.4, AV=.838, AL=RV*AV*2*1143/2048;
+let mezcla=1, ciudadAct=0;
+const ventana=new THREE.ShaderMaterial({name:'Ventana 2050',side:THREE.BackSide,uniforms:{a:{value:vacia},b:{value:vacia},k:{value:1}},vertexShader:'varying vec2 q; void main(){q=vec2(1.-uv.x,uv.y); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform sampler2D a,b; uniform float k; varying vec2 q; void main(){gl_FragColor=vec4(mix(texture2D(a,q).rgb,texture2D(b,q).rgb,k),1.);'+COLOR+'}'});
+{ const T=new THREE.Group(), y0=8.35+.3, corten=new THREE.MeshStandardMaterial({color:'#924824',roughness:.85,side:THREE.DoubleSide,envMapIntensity:.45});
+  const cil=(R,h,y,m)=>{const c=new THREE.Mesh(new THREE.CylinderGeometry(R,R,h,64,1,true,Math.PI/2-AV,AV*2),m); c.position.y=y; T.add(c); return c;};
+  const v=cil(RV,AL,y0+AL/2,ventana); cil(RV+.07,AL+.2,y0+AL/2,corten).castShadow=true; cil(RV-.03,.1,y0-.05,corten); cil(RV-.03,.1,y0+AL+.05,corten);
+  for(const a of [-AV,AV]){ const p=new THREE.Mesh(new THREE.BoxGeometry(.2,y0+AL+.1,.2),corten); p.position.set(Math.cos(a)*(RV+.04),(y0+AL+.1)/2,Math.sin(a)*(RV+.04)); p.castShadow=true; T.add(p); }
+  T.position.set(X(MX),0,Z(73.5)); esc.add(T); solidos.push(v); }
+function ciudad(i){ const u=ventana.uniforms, pone=()=>{ if(ciudadAct!==i) return; u.a.value=u.b.value; u.b.value=texC[i]; mezcla=u.a.value===vacia?.999:0; u.k.value=mezcla; pinta=true; };
+ ciudadAct=i; if(texC[i]?.image) return pone(); if(!texC[i]){ texC[i]=textura('2050/'+CIU[i].toLowerCase()+'.webp',1); } const t=setInterval(()=>{ if(texC[i].image){clearInterval(t);pone();} },60); }
+function verCiudad(i){ if(i!==ciudadAct) ciudad(i); marca(i); ficha(CIU[i]+' 2050','Una mirada posible al futuro de la región.','Imagen conceptual.'); mira=[]; mira.a=[-Math.PI/2,innerWidth<innerHeight?.02:.09]; pinta=true; }
+function subeMirador(){ if(modo!=='salon') return; modo='mirador'; tecl.clear(); subida=.0001; cambiaNav([...CIU.map((c,i)=>[c,()=>verCiudad(i)]),['Volver abajo',volver]]); verCiudad(ciudadAct); cv.setAttribute('aria-label','Mirador 2050. Usa las flechas para mirar alrededor.'); CIU.forEach((c,i)=>{ if(!texC[i]) texC[i]=textura('2050/'+c.toLowerCase()+'.webp',1); }); history.pushState({m:'mirador'},''); }
+
+// ---- volver: el botón, la tecla Escape y el «atrás» del teléfono hacen lo mismo
+function volver(){ if(!ocupado) history.back(); }
+addEventListener('popstate',async()=>{ if(modo==='salon') return; const de=modo; ocupado=true; $('#velo').classList.add('on'); await espera(360);
+ modo='salon'; altura=0; subida=0; mira=null; tecl.clear(); $('#ficha').hidden=true; navSalon(cambiaNav); marca(-1); cv.setAttribute('aria-label','Recorrido 3D del Salón EMRA. Usa las flechas para caminar o los botones para ir a cada lugar.');
+ if(de==='mina') saleMina(); if(de==='tren'){ viaje?.parada(0,true); pos=[34.4,123.8]; [yaw,pit]=hacia(32,48,3.4); } else if(de==='mina'){ pos=[53.4,80.1]; [yaw,pit]=hacia(63,84,3.4); } else if(de==='chaca'){ pos=[26.3,36.9]; [yaw,pit]=hacia(32,48,1.4); } else { pos=[42,72]; [yaw,pit]=hacia(32,48,2.6); }
+ pinta=true; $('#velo').classList.remove('on'); ocupado=false; });
+
+// agua y polvo: se mueven solo al aire libre y a la vista; bajo techo no se dibujan
+let parA=0;
+function mueveAire(dt){ if(calmo||modo!=='salon') return; const [x,y]=pos, dentro=!arriba&&(x>21.5&&x<42.5&&y>41.5&&y<54.5||y<42&&(x<17.5||x>46.5)&&x<60), v=!arriba&&!dentro; if(polvo.motas.visible!==v){ polvo.ve(v); pinta=true; } if(!v) return;
+ polvo.U.alto.value=cv.height; if(agua?.mueve(dt,cam)) pinta=true; parA+=dt; if(parA>=(tactil?.066:.04)){ polvo.U.tm.value+=Math.min(parA,.1); parA=0; pinta=true; } }
+
+let t0=performance.now();
+function paso(t){ const dt=Math.min(.05,(t-t0)/1000); t0=t;
+ if(tecl.size){ const g=(tecl.has('gi')?1:0)-(tecl.has('gd')?1:0), f=(tecl.has('f')?1:0)-(tecl.has('b')?1:0), l=(tecl.has('d')?1:0)-(tecl.has('i')?1:0); yaw+=g*1.7*dt; if(modo!=='salon') pit=Math.max(-1.1,Math.min(1.1,pit+f*dt)); else { const v=3.2*dt/(f&&l?1.41:1);
+  const nx=pos[0]+(-Math.sin(yaw)*f+Math.cos(yaw)*l)*v, ny=pos[1]+(-Math.cos(yaw)*f-Math.sin(yaw)*l)*v; if(ok(nx,pos[1]))pos[0]=nx; if(ok(pos[0],ny))pos[1]=ny; if(f||l){marca(-1); const a=pos[0]-POR[0], b=pos[1]-POR[1], s=Math.sin(POR[2]), c=Math.cos(POR[2]), F=a*s+b*c, mx=-Math.sin(yaw)*f+Math.cos(yaw)*l, my=-Math.cos(yaw)*f-Math.sin(yaw)*l; if(F>0&&F<1.1&&Math.abs(a*c-b*s)<.9&&mx*s+my*c<-.5) entraChacabuco();} } pinta=true; }
+ if(camino){ let falta=0,a=pos; for(const p of camino.slice(1)){falta+=Math.hypot(p[0]-a[0],p[1]-a[1]);a=p;}
+  vel=Math.min(vel+6*dt,falta>14?7:3.6,Math.max(.5,falta*2.2)); let q=vel*dt; while(q>0&&camino.length>1){const p=camino[1],d=Math.hypot(p[0]-pos[0],p[1]-pos[1]); if(d<=q){pos=[...p];q-=d;camino.shift();} else {pos=[pos[0]+(p[0]-pos[0])/d*q,pos[1]+(p[1]-pos[1])/d*q];q=0;}}
+  if(mira&&falta>2.5&&camino.length>1){const p=camino[1]; const o=Math.atan2(-(p[0]-pos[0]),-(p[1]-pos[1])); yaw+=ang(o-yaw)*Math.min(1,3*dt); pit+=(0-pit)*Math.min(1,3*dt);}
+  if(camino.length<2){camino=null;vel=0;aro.visible=false;} pinta=true; }
+ if(mira&&(!camino||camino.length<3)){ const F=camino?.[camino.length-1]??pos; if(Math.hypot(F[0]-pos[0],F[1]-pos[1])<=2.5){ const [o,u]=mira.a??hacia(mira[3],mira[4],mira[5]); const k=calmo?1:Math.min(1,4*dt); yaw+=ang(o-yaw)*k; pit+=(u-pit)*k; pinta=true; if(!camino&&Math.abs(ang(o-yaw))+Math.abs(u-pit)<.003) mira=null; } }
+ if(llegada&&!camino&&(!mira||Math.abs(ang(hacia(mira[3],mira[4],mira[5])[0]-yaw))<.06)){ const f=llegada; llegada=null; mira=null; f(); }
+ if(subida){ subida=Math.min(1,subida+(calmo?1:dt/2.6)); const e=q=>q*q*(3-2*q), a=e(Math.min(1,subida/.72)), b=e(Math.max(0,(subida-.55)/.45)); altura=8.35*a; pos=[42.8+(MX-42.8)*b,73.5]; if(subida===1) subida=0; pinta=true; }
+ mueveGorito(dt);
+ mueveMinero(dt);
+ mueveEolico(dt);
+ mueveAuto(dt);
+ mueveAire(dt);
+ if(modo==='mina') pasoMina(dt);
+ if(modo==='tren'&&viaje) pasoTren(dt); else if(modo==='salon'&&estacion?.mueve(dt,cam,tactil?.03:0)) pinta=true;
+ if(mezcla<1){ mezcla=Math.min(1,mezcla+(calmo?1:dt/.7)); ventana.uniforms.k.value=mezcla; pinta=true; }
+ if(pinta&&modo==='chaca'){ cam.position.set(0,0,0); cam.rotation.set(pit,yaw,0); r.shadowMap.needsUpdate=somC; somC=false; r.render(escC,cam); pinta=false; }
+ if(pinta&&modo==='mina'){ cam.position.copy(mina.ojo); cam.rotation.set(pit,yaw,0); r.render(mina.esc,cam); pinta=false; }
+ if(pinta&&modo==='tren'){ const [b,c]=viaje.vaiven(); cam.position.set(0,0,0); cam.rotation.set(pit+b,yaw,c); r.render(viaje.esc,cam); pinta=false; }
+ if(pinta){ if(arriba){if(innerWidth<innerHeight){cam.position.set(16,112,122);cam.lookAt(6,0,14);}else{cam.position.set(-34,74,112);cam.lookAt(8,0,16);}} else {cam.position.set(X(pos[0]),PISO+OJOS+altura+(modo==='salon'?elev(...pos):0),Z(pos[1]));cam.rotation.set(pit,yaw,0);} detalle(cam.position); cam.updateMatrixWorld(); if(conS){conS=false;contactos();} agua?.refleja(cam); r.shadowMap.needsUpdate=somS; somS=false; r.render(esc,cam); pinta=false; } }
+r.setAnimationLoop(paso);
+window.prueba={get agua(){return agua},polvo,suelo(x,y){ ray.set(new THREE.Vector3(X(x),400,Z(y)),new THREE.Vector3(0,-1,0)); return ray.intersectObjects(solidos.filter(o=>o.material.name==='Arena'),false)[0]?.point.y; },ve(x,y,a,b,z){pos=[x,y];camino=mira=llegada=null;arriba=false;[yaw,pit]=hacia(a,b,z);$('#ficha').hidden=true;$('#ayuda').hidden=true;pinta=true;},avanza(s){for(let i=0;i<s*60;i++){t0=0;paso(1000/60);}t0=performance.now();},ruta,ok,LUG,ir,get pos(){return pos},get andando(){return !!camino||!!mira},info:()=>r.info.render,get modo(){return modo},volver,verChaca,verCiudad,cam,verOE,verMuro,verVideos,verMapa,verTema,verAuto,entraMina,verMina,entraTren,verParada,get viaje(){return viaje},get estacion(){return estacion},get mina(){return mina},elev,habla,get voz(){return voz},get hablando(){return hablando}};
+</script>
+</body>
+</html>

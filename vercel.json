@@ -33,6 +33,10 @@
       "destination": "/links.html"
     },
     {
+      "source": "/salon",
+      "destination": "/salon-emra/index.html"
+    },
+    {
       "source": "/((?!api/|_vercel/).*)",
       "destination": "/index.html"
     }
