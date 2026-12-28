@@ -25,12 +25,28 @@ html,body{margin:0;height:100%;background:#cfe0ee;font-family:system-ui,sans-ser
 #ayuda{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:calc(100% - 24px);width:max-content;background:#fff;border-radius:10px;padding:10px 16px;font-size:16px;text-align:center;text-wrap:balance;margin:0}
 #ayuda[hidden]{display:none}
 #pie{position:fixed;left:0;right:0;bottom:0;pointer-events:none;display:flex;flex-direction:column;align-items:center}
-nav{max-width:100%;display:flex;flex-wrap:wrap;justify-content:center;gap:8px;
- padding:12px max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
-@media (max-width:760px){nav{flex-wrap:nowrap;justify-content:flex-start;overflow-x:auto;pointer-events:auto;scrollbar-width:none} nav button{flex:none}}
+/* menú: una sola barra que se desliza; las flechas y el borde desvanecido aparecen solo si queda algo hacia ese lado */
+@property --ini{syntax:"<length>";inherits:false;initial-value:0px}
+@property --fin{syntax:"<length>";inherits:false;initial-value:0px}
+#barra{pointer-events:auto;position:relative;max-width:calc(100% - 24px);margin:12px 0 max(12px,env(safe-area-inset-bottom));background:#fff;border-radius:12px;overflow:hidden}
+nav{display:flex;gap:4px;padding:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;scroll-padding-inline:92px;transition:--ini .2s,--fin .2s;
+ mask:linear-gradient(#000,#000) no-clip subtract,linear-gradient(to right,#000 45%,transparent) 0 0/var(--ini) 100% no-repeat no-clip,linear-gradient(to left,#000 45%,transparent) 100% 0/var(--fin) 100% no-repeat no-clip}
+nav::-webkit-scrollbar{display:none}
+.antes nav{--ini:88px} .sigue nav{--fin:88px}
+nav [role=group]{display:flex;gap:4px;align-items:center;flex:none}
+nav [role=group]+[role=group]{margin-left:8px;padding-left:12px;border-left:1px solid #ccd5db}
+nav span{padding:0 4px;font-size:14px;color:#51606b;white-space:nowrap}
+.flecha{position:absolute;top:0;bottom:0;width:48px;border:0;padding:0;display:grid;place-items:center;background:none;color:#22303b;cursor:pointer;touch-action:manipulation;visibility:hidden}
+.flecha svg{width:36px;height:36px;padding:8px;border-radius:50%;background:#22303b;color:#fff} .flecha:hover svg{background:#3a4c5a}
+@keyframes asoma{40%{transform:translateX(-44px)}}
+@media (max-width:760px) and (prefers-reduced-motion:no-preference){.asoma nav [role=group]{animation:asoma 1.1s ease-in-out .8s 2}} /* al abrir en el celular, el menú se asoma para mostrar que se desliza */
+#previo{left:0} #proximo{right:0} .antes #previo,.sigue #proximo{visibility:visible}
+#casa{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 18px 8px 14px;border:0;border-radius:12px;background:#C23A00;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
+#casa:hover{background:#A33000} #casa svg{width:22px;height:22px}
+@media (max-width:760px){#barra{max-width:calc(100% - 16px)} #ayuda{top:calc(max(12px,env(safe-area-inset-top)) + 58px)}}
 #ficha{pointer-events:auto;position:relative;width:min(460px,calc(100% - 24px));background:#fff;border-radius:12px;padding:16px 60px 16px 18px;font-size:16px;line-height:1.45}
 #ficha[hidden]{display:none}
-@media (min-width:761px){#ficha.lado{align-self:flex-start;margin-left:24px;width:350px} nav{gap:6px} nav button{padding:6px 11px!important}}
+@media (min-width:761px){#ficha.lado{align-self:flex-start;margin-left:24px;width:350px}}
 #ficha h2{margin:0 0 4px;font-size:20px;line-height:1.2;text-wrap:balance}
 #ficha p{margin:0}
 #ficha small{display:block;margin-top:8px;font-size:14px;color:#51606b}
@@ -67,9 +83,11 @@ button:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid #00
 #velo{position:fixed;inset:0;background:#f3ece1;opacity:0;pointer-events:none;transition:opacity .35s}
 #velo.on{opacity:1;pointer-events:auto}
 @media (prefers-reduced-motion:reduce){#velo{transition:none}}
-nav button{pointer-events:auto;user-select:none;-webkit-user-select:none;touch-action:manipulation;min-height:var(--t);min-width:var(--t);padding:6px 14px;border:0;border-radius:8px;background:#fff;color:#22303b;font:600 15px system-ui,sans-serif;cursor:pointer}
+nav button{position:relative;flex:none;white-space:nowrap;user-select:none;-webkit-user-select:none;touch-action:manipulation;min-height:44px;min-width:44px;padding:6px 12px;border:0;border-radius:8px;background:none;color:#22303b;font:600 15px system-ui,sans-serif;cursor:pointer}
 nav button:hover{background:#ffe9c2}
-nav button[aria-current=true]{background:#FAA900;color:#22303b}
+nav button[aria-current=true]{background:#FAA900}
+nav button[aria-current=true]::after{content:"";position:absolute;inset:auto 12px 5px;border-bottom:2px solid #22303b}
+nav button:focus-visible{outline-offset:-3px}
 button:focus-visible,#vista:focus-visible{outline:3px solid #0090D4;outline-offset:2px}
 #carga{position:fixed;inset:0;display:grid;place-content:center;gap:12px;justify-items:center;background:#f3ece1;font-size:18px;text-align:center;padding:24px}
 #carga[hidden]{display:none}
@@ -87,10 +105,11 @@ button:focus-visible,#vista:focus-visible{outline:3px solid #0090D4;outline-offs
 <noscript><p>Para recorrer el salón en 3D, activa JavaScript en tu navegador.</p></noscript>
 <canvas id="vista" tabindex="0" aria-label="Recorrido 3D del Salón EMRA. Usa las flechas para caminar o los botones para ir a cada lugar."></canvas>
 <p id="ayuda" role="status">Toca el suelo para caminar. Arrastra para mirar.</p>
+<button id="casa" type="button"></button>
 <div id="velo"></div>
 <div id="pie">
 <section id="ficha" aria-live="polite" hidden><h2></h2><p></p><small></small><div id="hacer"></div><button class="x" type="button" aria-label="Cerrar texto">×</button></section>
-<nav aria-label="Lugares del recorrido"></nav>
+<div id="barra"><nav aria-label="Lugares del recorrido"></nav><button class="flecha" id="previo" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="flecha" id="proximo" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </div>
 <dialog id="panel" closedby="any" aria-labelledby="panelT"><header><h1 id="panelT" tabindex="-1" autofocus></h1><form method="dialog"><button aria-label="Cerrar">×</button></form></header><div id="cuerpo"></div></dialog>
 <div id="carga"><span id="cargaTxt">Preparando el salón…</span><progress id="barra" max="100" value="0" aria-label="Carga"></progress></div>
@@ -153,7 +172,7 @@ new GLTFLoader().setDRACOLoader(draco).load('salon.glb',async g=>{ const luces=a
   else for(const [x,y] of [[27.5,48],[36.5,48],[11,36]]){ const l=new THREE.PointLight('#ffe6c8',20,16,1.6); l.position.set(X(x),2.4,Z(y)); esc.add(l); }
   jardin(new GLTFLoader().setDRACOLoader(draco),esc,luces,sombras).then(f=>{detalle=f;pinta=true;window.plantas=true;}).catch(e=>console.warn('Sin plantas',e));
   sombras();
-  esc.add(g.scene); ponGorito(new GLTFLoader().setDRACOLoader(draco),luces); $('#carga').hidden=true; if(modo==='salon'&&!camino&&!arriba) ficha(...TXT[0]); precarga(); pinta=true; window.listo=true;
+  esc.add(g.scene); ponGorito(new GLTFLoader().setDRACOLoader(draco),luces); $('#carga').hidden=true; barra.classList.add('asoma'); if(modo==='salon'&&!camino&&!arriba) ficha(...TXT[0]); precarga(); pinta=true; window.listo=true;
 },e=>{ $('#barra').value=e.total?100*e.loaded/e.total:50; },()=>{ $('#cargaTxt').textContent='No se pudo cargar el salón. Recarga la página.'; });
 
 // ---- zona caminable: grilla de 25 cm con obstáculos del plano [x,y,ancho,alto]
@@ -197,16 +216,25 @@ const PMI=[55.5,78.5,-.927]; // portal al mirador de la mina: x, y, giro
 const POR=[25.5,34.3,.306]; // portal a Chacabuco: x, y, giro
 // ---- lugares: [nombre, x, y, mira x, mira y, altura de la mirada]
 const LUG=[['Entrada',32,66,32,48,2.2],['Mesa',32,50.45,32,47.2,.2],['Muro EMRA',28,50.6,23,48,2.1],['Pantalla',36.4,49.6,41,48,2],['Mapa',36.6,47,36.6,44.1,1.3],['Huanchaca',32,34.6,32.2,16,3.2],['Chacabuco',26.25,36.7,POR[0],POR[1],1.6],['Mirador 2050',42.8,73.5,48,73.5,8],['Camión',49.5,87.5,62,85,3.4],['Pala',61,103.5,82,99.5,7.6],['Gorito',29.9,51.3,29.1,48,.35],['Calidad de vida',14.4,37.4,8.5,35.6,1.5],['Salud',11,35.3,11,30.4,.75],['Educación',10.5,36,5.4,36,.75],['Agua',11,36.7,11,41.6,.75],['Minero de hoy',50.7,88.3,53.6,89.3,1.35],['Energía del viento',50,104,EOL[0],EOL[1],50],['Al pie de la torre',88.9,79.4,EOL[0],EOL[1],7],['Salar y litio',22,106.2,6,99.4,.1],['Entre las pozas',20.4,96.75,-2,96.6,.4],['Auto eléctrico',20.6,76.6,16.7,73.8,.55],['Mina de cobre',53.4,80.1,PMI[0],PMI[1],1.7],['Viaje en tren',36.7,123.8,53,126.2,2.3],['Desde arriba'],...LUGARES];
-const ORDEN=[0,10,1,11,24,28,32,36,2,3,4,5,6,7,22,21,8,15,9,18,20,23]; // orden de los botones
+const MENU={'Salón':[10,1,2,3,4,23],'Objetivos':[11,24,28,32,36],'Región':[5,6,7,22],'Minería':[21,8,15,9,18,20]}, ORDEN=Object.values(MENU).flat(); // botones del menú, por grupo; la entrada va en el botón de la esquina
 let pos=[32,66], yaw=0, pit=.02, cam0=null, camino=null, mira=null, arriba=false, vel=0; const tecl=new Set();
 const ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const hacia=(x,y,z)=>{const dx=x-pos[0],dy=y-pos[1];return [Math.atan2(-dx,-dy),Math.atan2(z-OJOS-elev(...pos),Math.hypot(dx,dy))];};
 [yaw,pit]=hacia(32,48,2.2);
 let modo='salon', altura=0, llegada=null, subida=0;
 const nav=$('nav');
-function botones(L){ nav.replaceChildren(...L.map(([t,fn])=>{const b=document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=fn; return b;})); nav.scrollLeft=0; }
-const navSalon=f=>(f??botones)(ORDEN.map(i=>[LUG[i][0],()=>ir(i)])); navSalon();
-const marca=i=>{ if(modo==='salon') i=ORDEN.indexOf(i>11&&i<15?11:i===16||i===17?BASE:i===19?18:tema(i)?i-(i-BASE)%4:i); [...nav.children].forEach((b,k)=>b.setAttribute('aria-current',k===i)); const b=nav.children[i]; if(b) nav.scrollTo({left:b.offsetLeft-nav.offsetLeft-(nav.clientWidth-b.offsetWidth)/2,behavior:calmo?'auto':'smooth'});}; marca(0);
+const barra=$('#barra'), casa=$('#casa'), deNav=()=>nav.querySelectorAll('button');
+const icono=d=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+const orillas=new IntersectionObserver(E=>E.forEach(e=>barra.classList.toggle(e.target===orillas.uno?'antes':'sigue',e.intersectionRatio<1)),{root:nav,threshold:1,rootMargin:'1px'}); // ¿queda algo antes o después?
+function botones(L){ let g=null; nav.replaceChildren(); for(const [t,fn,grupo] of L){ if(grupo){ g=document.createElement('div'); g.setAttribute('role','group'); g.setAttribute('aria-label',grupo); const s=document.createElement('span'); s.textContent=grupo; s.ariaHidden='true'; g.append(s); nav.append(g); }
+  const b=document.createElement('button'); b.type='button'; b.textContent=t; b.onclick=fn; (g??nav).append(b); }
+ nav.scrollLeft=0; orillas.disconnect(); barra.classList.remove('antes','sigue'); orillas.uno=nav.querySelector('span,button'); orillas.observe(orillas.uno); orillas.observe([...deNav()].at(-1));
+ casa.innerHTML=modo==='salon'?icono('M3 11l9-8 9 8M6 9.5V20h12V9.5')+'Inicio':icono('M20 12H5M11 5l-7 7 7 7')+'Volver al salón'; }
+casa.onclick=()=>modo==='salon'?ir(0):volver();
+for(const [q,d] of [['#previo',-1],['#proximo',1]]) $(q).onclick=()=>nav.scrollBy({left:d*nav.clientWidth*.7,behavior:calmo?'auto':'smooth'});
+nav.addEventListener('wheel',e=>{ if(e.deltaX||!e.deltaY||e.ctrlKey) return; nav.scrollLeft+=e.deltaY; e.preventDefault(); },{passive:false}); // la rueda del mouse también lo desliza
+const navSalon=f=>(f??botones)(Object.entries(MENU).flatMap(([g,L])=>L.map((i,k)=>[LUG[i][0],()=>ir(i),k?'':g]))); navSalon();
+const marca=i=>{ if(modo==='salon') i=ORDEN.indexOf(i>11&&i<15?11:i===16||i===17?BASE:i===19?18:tema(i)?i-(i-BASE)%4:i); const B=deNav(); B.forEach((b,k)=>b.setAttribute('aria-current',k===i)); const b=B[i]; if(b) nav.scrollTo({left:b.offsetLeft-nav.offsetLeft-(nav.clientWidth-b.offsetWidth)/2,behavior:calmo?'auto':'smooth'});}; marca(0);
 const TXT={0:['Salón EMRA','El punto de partida para conocer la Estrategia Minera para el Bienestar de la Región de Antofagasta.','','Saludar a Gorito',()=>ir(10)],
  1:['Los 5 objetivos estratégicos','Cada maqueta de la mesa es un objetivo de la EMRA. Toca una para conocerlo.','','Ver los objetivos',()=>verOE(1)],
  2:['Muro EMRA','Qué busca la EMRA y hacia dónde va.','','Leer la visión',()=>verMuro()],
@@ -403,10 +431,10 @@ const espera=ms=>new Promise(k=>setTimeout(k,calmo?0:ms));
 function ficha(t,x,s,...A){ const f=$('#ficha'); /* A: pares texto del botón, acción */ f.hidden=false; f.children[0].textContent=t; f.children[1].textContent=x; f.children[2].textContent=s; f.children[2].hidden=!s; const B=[]; for(let i=0;i<A.length;i+=2) B.push(E('button',{type:'button',className:'accion'+(i&&A.length===4?' dos':''),onclick:A[i+1]},A[i])); $('#hacer').replaceChildren(...B); f.classList.remove('lado'); }
 $('#ficha .x').onclick=()=>{ calla(); $('#ficha').hidden=true; nav.querySelector('[aria-current=true]')?.focus(); };
 let ocupado=false;
-function cambiaNav(L){ const con=nav.contains(document.activeElement); botones(L); if(con) nav.children[0].focus({preventScroll:true}); }
+function cambiaNav(L){ const con=nav.contains(document.activeElement); botones(L); if(con) deNav()[0].focus({preventScroll:true}); }
 function verChaca(i,quieto){ const f=FICHAS[i], y=Math.atan2(-Math.cos(f.u*2*Math.PI),-Math.sin(f.u*2*Math.PI)), p=innerWidth<innerHeight?f.p-.16:f.p-.05; marca(i); ficha(f.t,f.x,f.s); if(quieto){yaw=y;pit=p;} else {mira=[];mira.a=[y,p];} pinta=true; }
 async function entraChacabuco(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
- modo='chaca'; $('#ayuda').hidden=true; cambiaNav([...FICHAS.map((f,i)=>[f.b,()=>verChaca(i)]),['Volver al salón',volver]]); verChaca(0,true); cv.setAttribute('aria-label','Plaza de Chacabuco en 360 grados. Usa las flechas para mirar alrededor.');
+ modo='chaca'; $('#ayuda').hidden=true; cambiaNav([...FICHAS.map((f,i)=>[f.b,()=>verChaca(i)])]); verChaca(0,true); cv.setAttribute('aria-label','Plaza de Chacabuco en 360 grados. Usa las flechas para mirar alrededor.');
  history.pushState({m:'chaca'},''); $('#velo').classList.remove('on'); ocupado=false; }
 
 // ==================== MIRADOR DE LA MINA: rajo a escala real, se carga solo al visitarlo
@@ -422,7 +450,7 @@ function verMina(i,quieto){ minaEn=i; marca(i); ficha(...FMINA[i].slice(2)); lad
 function aplicaFov(){ mina.zoom(fovMina); cam.fov=fovMina; cam.updateProjectionMatrix(); }
 async function entraMina(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
  try{ mina??=await creaMina({gl:new GLTFLoader().setDRACOLoader(draco),camion:MAQ.camion,pala:MAQ.pala}); }catch(e){ console.warn('Sin mina',e); $('#velo').classList.remove('on'); ocupado=false; ficha('No se pudo cargar la mina','Revisa tu conexión e inténtalo otra vez.','','Reintentar',()=>ir(21)); return; }
- modo='mina'; cam.near=.5; cam.far=60000; $('#ayuda').hidden=true; cambiaNav([...FMINA.map((f,i)=>[f[0],()=>verMina(i)]),['Volver al salón',volver]]); verMina(0,true); cv.setAttribute('aria-label','Mirador de una mina de cobre a rajo abierto. Usa las flechas para mirar alrededor.');
+ modo='mina'; cam.near=.5; cam.far=60000; $('#ayuda').hidden=true; cambiaNav([...FMINA.map((f,i)=>[f[0],()=>verMina(i)])]); verMina(0,true); cv.setAttribute('aria-label','Mirador de una mina de cobre a rajo abierto. Usa las flechas para mirar alrededor.');
  history.pushState({m:'mina'},''); $('#velo').classList.remove('on'); ocupado=false; }
 function saleMina(){ cam.near=.08; cam.far=1600; talla(); }
 function pasoMina(dt){ if(Math.abs(fovA-fovMina)>.02){ fovMina=calmo?fovA:fovMina+(fovA-fovMina)*Math.min(1,3.5*dt); aplicaFov(); pinta=true; }
@@ -443,7 +471,7 @@ async function verParada(i,ya){ if(ocupado&&!ya) return; const salto=!ya&&(i===2
  if(salto){ $('#velo').classList.remove('on'); ocupado=false; } }
 async function entraTren(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; llegada=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
  try{ viaje??=await creaViaje(); }catch(e){ console.warn('Sin tren',e); $('#velo').classList.remove('on'); ocupado=false; ficha('No se pudo cargar el viaje','Revisa tu conexión e inténtalo otra vez.','','Reintentar',()=>entraTren()); return; }
- modo='tren'; $('#ayuda').hidden=true; cambiaNav([...FTREN.map((f,i)=>[f[0],()=>verParada(i)]),['Volver al salón',volver]]); await verParada(0,true);
+ modo='tren'; $('#ayuda').hidden=true; cambiaNav([...FTREN.map((f,i)=>[f[0],()=>verParada(i)])]); await verParada(0,true);
  history.pushState({m:'tren'},''); $('#velo').classList.remove('on'); ocupado=false; }
 function pasoTren(dt){ if(viaje.mueve(dt,calmo)) pinta=true; }
 
@@ -528,7 +556,7 @@ const ventana=new THREE.ShaderMaterial({name:'Ventana 2050',side:THREE.BackSide,
 function ciudad(i){ const u=ventana.uniforms, pone=()=>{ if(ciudadAct!==i) return; u.a.value=u.b.value; u.b.value=texC[i]; mezcla=u.a.value===vacia?.999:0; u.k.value=mezcla; pinta=true; };
  ciudadAct=i; if(texC[i]?.image) return pone(); if(!texC[i]){ texC[i]=textura('2050/'+CIU[i].toLowerCase()+'.webp',1); } const t=setInterval(()=>{ if(texC[i].image){clearInterval(t);pone();} },60); }
 function verCiudad(i){ if(i!==ciudadAct) ciudad(i); marca(i); ficha(CIU[i]+' 2050','Una mirada posible al futuro de la región.','Imagen conceptual.'); mira=[]; mira.a=[-Math.PI/2,innerWidth<innerHeight?.02:.09]; pinta=true; }
-function subeMirador(){ if(modo!=='salon') return; modo='mirador'; tecl.clear(); subida=.0001; cambiaNav([...CIU.map((c,i)=>[c,()=>verCiudad(i)]),['Volver abajo',volver]]); verCiudad(ciudadAct); cv.setAttribute('aria-label','Mirador 2050. Usa las flechas para mirar alrededor.'); CIU.forEach((c,i)=>{ if(!texC[i]) texC[i]=textura('2050/'+c.toLowerCase()+'.webp',1); }); history.pushState({m:'mirador'},''); }
+function subeMirador(){ if(modo!=='salon') return; modo='mirador'; tecl.clear(); subida=.0001; cambiaNav([...CIU.map((c,i)=>[c,()=>verCiudad(i)])]); verCiudad(ciudadAct); cv.setAttribute('aria-label','Mirador 2050. Usa las flechas para mirar alrededor.'); CIU.forEach((c,i)=>{ if(!texC[i]) texC[i]=textura('2050/'+c.toLowerCase()+'.webp',1); }); history.pushState({m:'mirador'},''); }
 
 // ---- volver: el botón, la tecla Escape y el «atrás» del teléfono hacen lo mismo
 function volver(){ if(!ocupado) history.back(); }
