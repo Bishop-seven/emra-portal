@@ -14,16 +14,19 @@ export async function creaMina({gl,camion,pala,aviso}){ // camion y pala: los mi
  const zo={value:1}; // acercamiento de los binoculares
  mat.onBeforeCompile=s=>{ s.uniforms.ro={value:roca}; s.uniforms.zo=zo;
   s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 color; varying vec3 vMun; varying vec2 vDat;').replace('#include <begin_vertex>','#include <begin_vertex>\nvMun=(modelMatrix*vec4(position,1.)).xyz; vDat=color.xy;');
-  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D ro; uniform float zo; varying vec3 vMun; varying vec2 vDat;').replace('#include <color_fragment>',`#include <color_fragment>
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D ro; uniform float zo; varying vec3 vMun; varying vec2 vDat;\nfloat ha2(vec2 p){ vec3 a=fract(p.xyx*.1031); a+=dot(a,a.yzx+33.33); return fract((a.x+a.y)*a.z); }\nfloat ru2(vec2 x){ vec2 i=floor(x),f=fract(x); f=f*f*(3.-2.*f); return mix(mix(ha2(i),ha2(i+vec2(1,0)),f.x),mix(ha2(i+vec2(0,1)),ha2(i+vec2(1,1)),f.x),f.y); }').replace('#include <color_fragment>',`#include <color_fragment>
  vec3 nP=normalize(cross(dFdx(vMun),dFdy(vMun))); float pl=abs(nP.y), le=length(vViewPosition)*zo, de=smoothstep(-1.,-14.,vMun.y);
  vec3 fo=mix(diffuseColor.rgb,(texture2D(map,vMapUv+vec2(.006,.002),4.).rgb+texture2D(map,vMapUv+vec2(-.002,.006),4.).rgb+texture2D(map,vMapUv+vec2(-.006,-.002),4.).rgb+texture2D(map,vMapUv+vec2(.002,-.006),4.).rgb)*.17+texture2D(map,vMapUv,6.).rgb*.32,de); float gs=dot(fo,vec3(.333)); fo=mix(vec3(gs),fo,1.12)*.92;
  fo=mix(fo,vec3(.36,.25,.175),smoothstep(3700.,4500.,max(abs(vMun.x),abs(vMun.z))));
+ fo=mix(fo,mix(vec3(dot(fo,vec3(.333))),fo,.42)*vec3(1.05,1.,.94),de);                     // la roca fresca es más gris que la superficie
  vec2 q=pl>.6?vMun.xz:vec2(abs(nP.x)>abs(nP.z)?vMun.z:vMun.x,vMun.y);
- float r1=texture2D(ro,q/9.).g, r2=texture2D(ro,q/61.).g, r3=texture2D(ro,q.yx/410.).g, md=.16;
- float k=mix(1.,.45+.55*r1/md,.75*(1.-smoothstep(60.,700.,le)))*mix(1.,.5+.5*r2/md,.6*(1.-smoothstep(900.,5000.,le)))*mix(1.,.6+.4*r3/md,.45);
- fo*=clamp(k,.45,1.7);
- float ca=1.-smoothstep(.45,.75,pl); float ve=texture2D(ro,vec2(q.x/23.,vMun.y/150.)).g/md; fo*=mix(1.08,.50+.16*ve,ca*max(de,.3));           // cara del banco, con vetas verticales
- fo=mix(fo,vec3(.50,.40,.30)*(.8+.2*r2/md),vDat.x*.8*smoothstep(.6,.9,pl));                  // camino
+ float r3=texture2D(ro,q.yx/410.).g, md=.16, c1=1.-smoothstep(120.,800.,le), c2=1.-smoothstep(900.,5000.,le), ca=1.-smoothstep(.45,.75,pl), hb=fract(vMun.y/15.);
+ float n1=ru2(q*.9)*.55+ru2(q*2.3+7.)*.3+ru2(q*5.7+3.)*.15, n2=ru2(q/14.)*.6+ru2(q/5.+9.)*.4;
+ float k=mix(1.,.62+.76*n1,.8*c1)*mix(1.,.72+.56*n2,.7*c2)*mix(1.,.6+.4*r3/md,.35);
+ float gri=ru2(vec2(q.x/1.7+ru2(q/6.)*2.,vMun.y/7.)), blo=ru2(vec2(q.x/4.5,vMun.y/3.2)+31.);           // cara del banco: grietas de la tronadura, bloques y derrame al pie
+ float cara=mix(1.,.55+.55*smoothstep(.12,.6,gri),.75*c1)*mix(1.,.78+.44*blo,c1)*mix(.86,1.,smoothstep(1.,.86,hb)); cara=mix(cara,.94+.30*(n1-.5),smoothstep(.42,.12,hb+.18*(n2-.5))*c2);
+ fo*=clamp(k,.45,1.6)*mix(1.06,.80*cara,ca*max(de,.3));
+ fo=mix(fo,vec3(.50,.40,.30)*(.82+.36*n2)*(.9+.2*n1),vDat.x*.8*smoothstep(.6,.9,pl));                  // camino
  diffuseColor.rgb=fo*mix(vec3(.50,.55,.66),vec3(1.),vDat.y);`); };
  g.scene.traverse(o=>{ if(o.isMesh){ o.material=mat; o.frustumCulled=false; } }); esc.add(g.scene);
  if(g.scene.getObjectByName('camino')) g.scene.getObjectByName('camino').renderOrder=1;
@@ -44,15 +47,18 @@ export async function creaMina({gl,camion,pala,aviso}){ // camion y pala: los mi
    const pos=[],nor=[],cl=[],ix=[]; for(const [w,h,d,x,y,z,c] of u){ const b=new THREE.BoxGeometry(w,h,d), n=pos.length/3; for(let i=0;i<24;i++){ pos.push(b.attributes.position.getX(i)+x,b.attributes.position.getY(i)+y,b.attributes.position.getZ(i)+z); nor.push(b.attributes.normal.getX(i),b.attributes.normal.getY(i),b.attributes.normal.getZ(i)); cl.push(c.r,c.g,c.b); } for(let i=0;i<36;i++) ix.push(b.index.getX(i)+n); }
    const G=new THREE.BufferGeometry(); G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); G.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3)); G.setAttribute('color',new THREE.Float32BufferAttribute(cl,3)); G.setIndex(ix); caras.push(G); }
  const NC=22, flota=new THREE.InstancedMesh(caras[0],new THREE.MeshStandardMaterial({vertexColors:true,roughness:.7}),NC); flota.frustumCulled=false; esc.add(flota);
- const s0=[...Array(NC)].map((_,i)=>({s:(i*.618%1)*LT,ba:i%2===0})), p=V(), d=V(), M4=new THREE.Matrix4(), q4=new THREE.Quaternion(), uno=V(1,1,1), ej=V(0,0,1), arr=V(0,1,0), xx=V(), yy=V();
+ const s0=[...Array(NC)].map((_,i)=>({s:(i*.618%1)*LT,ba:i%2===0})), p=V(), d=V(), M4=new THREE.Matrix4(), q4=new THREE.Quaternion(), uno=V(1,1,1), cero=V(0,0,0), ej=V(0,0,1), arr=V(0,1,0), xx=V(), yy=V();
  // el camión protagonista es el modelo detallado: lo siguen los binoculares
- const clon=G=>{ const c=new THREE.Group(); if(G) c.add(...G.children.map(o=>o.clone())); return c; };
+ // sus materiales van aparte: en el recorrido el polvo se calcula con la altura del salón y aquí abajo las cubría enteras de café
+ const lim=new Map(), limpio=m=>{ if(!lim.has(m)){ const n=m.clone(); n.envMap=esc.environment; n.envMapIntensity=.6; lim.set(m,n); } return lim.get(m); };
+ const so=document.createElement('canvas'); so.width=so.height=128; { const k=so.getContext('2d'); k.shadowColor='rgba(20,18,16,.85)'; k.shadowBlur=22; k.shadowOffsetX=300; k.fillRect(30-300,26,68,76); } const mSo=new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(so),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-4,polygonOffsetUnits:-4});
+ const clon=(G,a=15,l=25)=>{ const c=new THREE.Group(); if(G) c.add(...G.children.map(o=>{ const n=o.clone(); n.traverse(q=>{ if(q.isMesh) q.material=limpio(q.material); }); return n; })); const p=new THREE.Mesh(new THREE.PlaneGeometry(a,l),mSo); p.rotation.x=-Math.PI/2; p.position.set(-1.5,.12,-1); p.renderOrder=2; c.add(p); return c; };
  const heroe=clon(camion); esc.add(heroe); const cerca=new THREE.Group(); esc.add(cerca); let sH=LT*.40;
  const orienta=(ba)=>{ if(!ba) d.negate(); xx.crossVectors(arr,d).normalize(); yy.crossVectors(d,xx); M4.makeBasis(xx,yy,d); };
- function mueve(dt){ s0.forEach((c,i)=>{ c.s+=(c.ba?9:-4.5)*dt; if(c.s>LT) c.s-=LT; if(c.s<0) c.s+=LT; en(c.s,c.ba?8:-7,p,d); orienta(c.ba); M4.setPosition(p); flota.setMatrixAt(i,M4); }); flota.instanceMatrix.needsUpdate=true;
-  sH-=4.5*dt; if(sH<LT*.28) sH=LT*.5; en(sH,-7,p,d); orienta(false); heroe.quaternion.setFromRotationMatrix(M4); heroe.position.copy(p); }
+ function mueve(dt){ s0.forEach((c,i)=>{ c.s+=(c.ba?9:-4.5)*dt; if(c.s>LT) c.s-=LT; if(c.s<0) c.s+=LT; en(c.s,c.ba?8:-7,p,d); orienta(c.ba); M4.setPosition(p); if(heroe.visible&&p.distanceToSquared(heroe.position)<4e4) M4.scale(cero); /* junto al camión detallado no va uno simple */ flota.setMatrixAt(i,M4); }); flota.instanceMatrix.needsUpdate=true;
+  sH-=4.5*dt; if(sH<LT*.28) sH=LT*.5; en(sH,-11,p,d); orienta(false); heroe.quaternion.setFromRotationMatrix(M4); heroe.position.copy(p); }
  // ---- frente de carguío en el fondo: una pala y dos camiones esperando
- const haciaA=V(C.x-ojo.x,0,C.z-ojo.z).normalize(), fondo=V(C.x,0,C.z).addScaledVector(haciaA,95); { const G=clon(pala), a=Math.atan2(ojo.x-fondo.x,ojo.z-fondo.z); G.position.copy(fondo).setY(cota(fondo.x,fondo.z)); G.rotation.y=a+1.9; cerca.add(G);
+ const haciaA=V(C.x-ojo.x,0,C.z-ojo.z).normalize(), fondo=V(C.x,0,C.z).addScaledVector(haciaA,95); { const G=clon(pala,22,30), a=Math.atan2(ojo.x-fondo.x,ojo.z-fondo.z); G.position.copy(fondo).setY(cota(fondo.x,fondo.z)); G.rotation.y=a+1.9; cerca.add(G);
    for(const [u,v,r] of [[-26,8,.5],[-52,30,.9]]){ const t=clon(camion); t.position.set(fondo.x+u,0,fondo.z+v); t.position.y=cota(t.position.x,t.position.z); t.rotation.y=a+r; cerca.add(t); } fondo.y=G.position.y; }
  // ---- comparación: el Estadio Regional (contorno real) y un aerogenerador, a la misma escala
  const comp=new THREE.Group(), lugar=V(C.x,0,C.z).addScaledVector(haciaA,-60); lugar.y=cota(lugar.x,lugar.z)+1; comp.position.copy(lugar); comp.visible=false; esc.add(comp);
