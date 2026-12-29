@@ -42,7 +42,7 @@ nav span{padding:0 4px;font-size:14px;color:#51606b;white-space:nowrap}
 @media (max-width:760px) and (prefers-reduced-motion:no-preference){.asoma nav [role=group]{animation:asoma 1.1s ease-in-out .8s 2}} /* al abrir en el celular, el menú se asoma para mostrar que se desliza */
 #previo{left:0} #proximo{right:0} .antes #previo,.sigue #proximo{visibility:visible}
 #casa{position:fixed;top:max(12px,env(safe-area-inset-top));left:max(12px,env(safe-area-inset-left));display:flex;align-items:center;gap:8px;min-height:48px;padding:8px 18px 8px 14px;border:0;border-radius:12px;background:#C23A00;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer;touch-action:manipulation}
-#casa:hover{background:#A33000} #casa svg{width:22px;height:22px}
+#casa:hover,#sale:hover{background:#A33000} #casa svg,#sale svg{width:22px;height:22px}
 @media (max-width:760px){#barra{max-width:calc(100% - 16px)} #ayuda{top:calc(max(12px,env(safe-area-inset-top)) + 58px)}}
 #ficha{pointer-events:auto;position:relative;width:min(460px,calc(100% - 24px));background:#fff;border-radius:12px;padding:16px 60px 16px 18px;font-size:16px;line-height:1.45}
 #ficha[hidden]{display:none}
@@ -63,6 +63,13 @@ nav span{padding:0 4px;font-size:14px;color:#51606b;white-space:nowrap}
 #panel h1{margin:0;font-size:22px;line-height:1.2;text-wrap:balance;outline:none}
 #panel header button{flex:none;width:44px;height:44px;border:0;border-radius:8px;background:none;color:inherit;font-size:26px;line-height:1;cursor:pointer}
 #panel header button:hover{background:#eef2f5}
+#juego{margin:0;border:0;padding:0;width:100vw;max-width:none;height:100dvh;max-height:none;background:#22303b;color:#fff;overscroll-behavior:contain}
+#juego[open]{display:flex;flex-direction:column} #juego::backdrop{background:#22303b;overflow:hidden;overscroll-behavior:contain}
+#juego header{flex:none;display:flex;align-items:center;gap:16px;padding:max(6px,env(safe-area-inset-top)) 12px 6px max(12px,env(safe-area-inset-left))}
+#juego h1{margin:0;font-size:18px;line-height:1.2;text-wrap:balance}
+#sale{display:flex;align-items:center;gap:8px;min-height:44px;padding:6px 16px 6px 12px;border:0;border-radius:12px;background:#C23A00;color:#fff;font:600 16px system-ui,sans-serif;white-space:nowrap;cursor:pointer;touch-action:manipulation}
+#sale:focus-visible{outline-color:#fff}
+#juego iframe{flex:1;min-height:0;width:100%;border:0;background:#22303b} #juegoC{position:absolute;inset:50% 0 auto;margin:0;text-align:center;font-size:18px;pointer-events:none} #juegoC[hidden]{display:none}
 #cuerpo{padding:18px 22px max(28px,env(safe-area-inset-bottom))}
 #cuerpo h2{font-size:20px;line-height:1.3;margin:0 0 12px;text-wrap:pretty}
 #cuerpo h3{font-size:17px;margin:18px 0 6px}
@@ -112,6 +119,7 @@ button:focus-visible,#vista:focus-visible{outline:3px solid #0090D4;outline-offs
 <div id="barra"><nav aria-label="Lugares del recorrido"></nav><button class="flecha" id="previo" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="flecha" id="proximo" type="button" tabindex="-1" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
 </div>
 <dialog id="panel" closedby="any" aria-labelledby="panelT"><header><h1 id="panelT" tabindex="-1" autofocus></h1><form method="dialog"><button aria-label="Cerrar">×</button></form></header><div id="cuerpo"></div></dialog>
+<dialog id="juego" aria-labelledby="juegoT"><header><form method="dialog"><button id="sale" autofocus></button></form><h1 id="juegoT"></h1></header><p id="juegoC" role="status">Abriendo…</p></dialog>
 <div id="carga"><span id="cargaTxt">Preparando el salón…</span><progress id="barra" max="100" value="0" aria-label="Carga"></progress></div>
 <script type="module">
 import * as THREE from 'three';
@@ -124,6 +132,7 @@ import {carga as cargaLuz,viste,vidrio} from './materiales.js';
 import {jardin} from './jardin.js';
 import {creaAgua,creaContacto,pisaContacto,creaPolvo,empolva} from './ambiente.js';
 import {creaMina} from './mina.js';
+import {creaRincon,MESA,ARC} from './rincon.js';
 import {creaEstacion,creaViaje} from './tren.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 const $=s=>document.querySelector(s), cv=$('#vista'), tactil=matchMedia('(pointer:coarse)').matches, calmo=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -173,6 +182,7 @@ new GLTFLoader().setDRACOLoader(draco).load('salon.glb',async g=>{ const luces=a
   jardin(new GLTFLoader().setDRACOLoader(draco),esc,luces,sombras).then(f=>{detalle=f;pinta=true;window.plantas=true;}).catch(e=>console.warn('Sin plantas',e));
   sombras();
   esc.add(g.scene); ponGorito(new GLTFLoader().setDRACOLoader(draco),luces); $('#carga').hidden=true; barra.classList.add('asoma'); if(modo==='salon'&&!camino&&!arriba) ficha(...TXT[0]); precarga(); pinta=true; window.listo=true;
+  creaRincon({esc,X,Z,PISO,solidos,luces,tactil,listo:sombras}).then(q=>{rincon=q;pinta=true;}).catch(e=>console.warn('Sin el rincón de Gorito',e));
 },e=>{ $('#barra').value=e.total?100*e.loaded/e.total:50; },()=>{ $('#cargaTxt').textContent='No se pudo cargar el salón. Recarga la página.'; });
 
 // ---- zona caminable: grilla de 25 cm con obstáculos del plano [x,y,ancho,alto]
@@ -180,7 +190,7 @@ const TRA=[30.2,26,.2]; // el trabajador de la fundición, sobre la arena, junto
 const OB=[
  [22.75,41.75,.25,1.65],[22.75,44.8,.25,6.4],[22.75,52.6,.25,1.65],[41,41.75,.25,1.65],[41,44.8,.25,6.4],[41,52.6,.25,1.65], // muros del salón
  [23,41.8,7.8,.2],[33.2,41.8,7.8,.2],[23,54,7.4,.25],[33.58,54,7.4,.25],                                                   // ventanal y fachada
- [30,47.2,4,1.6],[23.6,45.8,1,4.4],[24.6,49.2,1.6,1],[37.2,46.6,.7,2.8],[35,43.9,3.2,.4],[28.6,47.5,1.05,1],[TRA[0]-.4,TRA[1]-.4,.8,.8],[24.25,33.9,2.5,.8],[54.9,77.3,1.2,2.4], // mesa, sofá, banca, mapa, Gorito, trabajador, portal a Chacabuco
+ [30,47.2,4,1.6],[23.6,45.8,1,4.4],[24.6,49.2,1.6,1],[37.2,46.6,.7,2.8],[35,43.9,3.2,.4],[28.6,47.5,1.05,1],[TRA[0]-.4,TRA[1]-.4,.8,.8],[24.25,33.9,2.5,.8],[MESA[0]-.85,MESA[1]-.72,1.7,1.44],[ARC[0]-.42,ARC[1]-.45,.84,1],[54.9,77.3,1.2,2.4], // mesa, sofá, banca, mapa, Gorito, trabajador, portal a Chacabuco
  [5,44.5,12,7],[47,44.5,12,7],[21,58,8,7],[35,58,8,7],[43.7,69.7,7.6,7.6],
  [12.9,72.6,5.2,2.8],[18.4,72.1,.95,1.8],[13.4,71.4,1,1.1],                                                                       // auto eléctrico, cubos y cargador
  [-14.1,24.8,18.3,57.6],[1.6,110.4,7.6,2],[-5.6,110,6,2.2],[-14.1,111,8,1.2],[14.3,110.3,2.4,2],[15.3,106,.4,4.4],                  // límite oeste, cerros de sal, pozo y cañería
@@ -215,8 +225,8 @@ function ruta(x0,y0,x1,y1){ // A* y luego se alisa
 const PMI=[55.5,78.5,-.927]; // portal al mirador de la mina: x, y, giro
 const POR=[25.5,34.3,.306]; // portal a Chacabuco: x, y, giro
 // ---- lugares: [nombre, x, y, mira x, mira y, altura de la mirada]
-const LUG=[['Entrada',32,66,32,48,2.2],['Mesa',32,50.45,32,47.2,.2],['Muro EMRA',28,50.6,23,48,2.1],['Pantalla',36.4,49.6,41,48,2],['Mapa',36.6,47,36.6,44.1,1.3],['Huanchaca',32,34.6,32.2,16,3.2],['Chacabuco',26.25,36.7,POR[0],POR[1],1.6],['Mirador 2050',42.8,73.5,48,73.5,8],['Camión',49.5,87.5,62,85,3.4],['Pala',61,103.5,82,99.5,7.6],['Gorito',29.9,51.3,29.1,48,.35],['Calidad de vida',14.4,37.4,8.5,35.6,1.5],['Salud',11,35.3,11,30.4,.75],['Educación',10.5,36,5.4,36,.75],['Agua',11,36.7,11,41.6,.75],['Minero de hoy',50.7,88.3,53.6,89.3,1.35],['Energía del viento',50,104,EOL[0],EOL[1],50],['Al pie de la torre',88.9,79.4,EOL[0],EOL[1],7],['Salar y litio',22,106.2,6,99.4,.1],['Entre las pozas',20.4,96.75,-2,96.6,.4],['Auto eléctrico',20.6,76.6,16.7,73.8,.55],['Mina de cobre',53.4,80.1,PMI[0],PMI[1],1.7],['Viaje en tren',36.7,123.8,53,126.2,2.3],['Desde arriba'],...LUGARES];
-const MENU={'Salón':[10,1,2,3,4,23],'Objetivos':[11,24,28,32,36],'Región':[5,6,7,22],'Minería':[21,8,15,9,18,20]}, ORDEN=Object.values(MENU).flat(); // botones del menú, por grupo; la entrada va en el botón de la esquina
+const LUG=[['Entrada',32,66,32,48,2.2],['Mesa',32,50.45,32,47.2,.2],['Muro EMRA',28,50.6,23,48,2.1],['Pantalla',36.4,49.6,41,48,2],['Mapa',36.6,47,36.6,44.1,1.3],['Huanchaca',32,34.6,32.2,16,3.2],['Chacabuco',26.25,36.7,POR[0],POR[1],1.6],['Mirador 2050',42.8,73.5,48,73.5,8],['Camión',49.5,87.5,62,85,3.4],['Pala',61,103.5,82,99.5,7.6],['Gorito',29.9,51.3,29.1,48,.35],['Calidad de vida',14.4,37.4,8.5,35.6,1.5],['Salud',11,35.3,11,30.4,.75],['Educación',10.5,36,5.4,36,.75],['Agua',11,36.7,11,41.6,.75],['Minero de hoy',50.7,88.3,53.6,89.3,1.35],['Energía del viento',50,104,EOL[0],EOL[1],50],['Al pie de la torre',88.9,79.4,EOL[0],EOL[1],7],['Salar y litio',22,106.2,6,99.4,.1],['Entre las pozas',20.4,96.75,-2,96.6,.4],['Auto eléctrico',20.6,76.6,16.7,73.8,.55],['Mina de cobre',53.4,80.1,PMI[0],PMI[1],1.7],['Viaje en tren',36.7,123.8,53,126.2,2.3],['Desde arriba'],...LUGARES,['Región en cubos',28.35,50.75,MESA[0],MESA[1],.72],['Dato o mito',25.75,51.45,ARC[0],ARC[1],1.12]], RIN=LUG.length-2;
+const MENU={'Salón':[10,1,2,3,4,23],'Rincón de Gorito':[RIN,RIN+1],'Objetivos':[11,24,28,32,36],'Región':[5,6,7,22],'Minería':[21,8,15,9,18,20]}, ORDEN=Object.values(MENU).flat(); // botones del menú, por grupo; la entrada va en el botón de la esquina
 let pos=[32,66], yaw=0, pit=.02, cam0=null, camino=null, mira=null, arriba=false, vel=0; const tecl=new Set();
 const ang=a=>Math.atan2(Math.sin(a),Math.cos(a));
 const hacia=(x,y,z)=>{const dx=x-pos[0],dy=y-pos[1];return [Math.atan2(-dx,-dy),Math.atan2(z-OJOS-elev(...pos),Math.hypot(dx,dy))];};
@@ -244,17 +254,19 @@ const TXT={0:['Salón EMRA','El punto de partida para conocer la Estrategia Mine
  11:['Pabellón OE1 · Calidad de vida','Tres necesidades de las comunidades y lo que se está haciendo. Elige por dónde partir.','',...TEMAS.flatMap((t,i)=>[t.n,()=>ir(12+i)]),'Viaje en tren',()=>ir(22)],
  ...Object.fromEntries(TEMAS.map((t,i)=>[12+i,[t.n,t.maq,'Maqueta de ejemplo. '+t.img,'Ver las iniciativas',()=>verTema(i),'Ir a '+TEMAS[(i+1)%3].n.toLowerCase(),()=>ir(12+(i+1)%3)]])),
  ...Object.fromEntries(PAB.flatMap((p,i)=>{ const b=BASE+4*i; return [[b,[p.lugar,p.txt,'',...p.temas.flatMap((t,j)=>[t.n,()=>ir(b+1+j)]),...(p.oe===2?['Energía del viento',()=>ir(16)]:['Leer el objetivo '+p.oe,()=>verOE(p.oe)])]],...p.temas.map((t,j)=>{ const o=(j+1)%3; return [b+1+j,[t.n,t.maq,'Maqueta de ejemplo. Imagen digital de la maqueta.','Ver las iniciativas',()=>verFicha(t),'Siguiente: '+p.temas[o].n,()=>ir(b+1+o)]]; })]; })),
+ [RIN]:['La región en cubos','Sigue con Gorito el viaje del cobre o del litio, conoce iniciativas de la EMRA y gana un sello.','Mapa ilustrativo, sin escala exacta.','Ruta del cobre',()=>juega('cobre'),'Ruta del litio',()=>juega('litio')],
+ [RIN+1]:['¿Dato o mito?','¿Cuánto sabes de minería? Gorito te muestra una frase y tú decides si es dato o mito.','','Jugar',()=>juega('mito')],
  8:['Camión de extracción','Está a tamaño real: unos 15 metros de largo y más de 6 de alto. Los más grandes que trabajan en Chile cargan cerca de 370 toneladas por viaje.','Modelo digital sin marca.','Verlo en la mina',()=>ir(21)],
  15:['El minero de hoy','Casco con lámpara, protección para los oídos, respirador, chaleco reflectante y radio: así se trabaja hoy en una faena. En la oficina salitrera de Chacabuco puedes ver a quienes trabajaron hace un siglo.','Personaje: recreación digital.','Viajar a Chacabuco',()=>ir(6)],
  16:['Energía del viento','El viento empuja las aspas y su giro mueve un generador que produce electricidad. En la región ya operan parques eólicos que suman más de 2.400 MW. El objetivo 2 de la EMRA incluye «Promover el uso de energías renovables en la industria minera».','Suma según el Compendio Cartográfico del Ministerio de Energía, junio de 2026. Este parque es ilustrativo: no representa un proyecto real en este lugar.','Ir al pie de la torre',()=>ir(17),'Leer el objetivo 2',()=>verOE(2)],
  17:['Al pie de la torre','La torre mide 117 metros y cada aspa, unos 62. Está a tamaño real: mira hacia arriba. Una turbina de 3 MW lleva 4,7 toneladas de cobre, y ese cobre sale de la minería.','Dato del cobre: Banco Mundial, en el libro «Minería en Números». Modelo digital sin marca.','Leer el objetivo 2',()=>verOE(2)],
- 18:['Salar y litio','Bajo la sal hay salmuera: agua muy salada con litio. Se bombea a pozas y el sol la evapora por más de un año, hasta concentrar su litio unas 30 veces. Chile tiene el 31% de las reservas del mundo.','USGS 2024 y revista Metals, 2024. Muestra reducida: las pozas reales son mucho más grandes.','Caminar entre las pozas',()=>ir(19),'Ver el auto eléctrico',()=>ir(20)],
+ 18:['Salar y litio','Bajo la sal hay salmuera: agua muy salada con litio. Se bombea a pozas y el sol la evapora por más de un año, hasta concentrar su litio unas 30 veces. Chile tiene el 31% de las reservas del mundo.','USGS 2024 y revista Metals, 2024. Muestra reducida: las pozas reales son mucho más grandes.','Caminar entre las pozas',()=>ir(19),'Ruta del litio con Gorito',()=>juega('litio',1)],
  19:['Entre las pozas','Primero cae la sal común y luego las de potasio y magnesio. El litio queda en el líquido, que va a una planta química y se vuelve carbonato de litio. Se evapora mucha agua: por eso cuidar el salar es parte del desafío.','El objetivo 2 de la EMRA incluye «Proteger la biodiversidad de la región». Colores ilustrativos.','Ver el auto eléctrico',()=>ir(20),'Leer el objetivo 2',()=>verOE(2)],
  20:['Auto eléctrico','Un mismo auto reúne dos minerales de esta región: el litio de su batería y el cobre de sus motores y cables. Ábrelo para verlos.','Modelo digital sin marca, a tamaño real. Los cubos muestran cuánto litio y cuánto cobre lleva.','Ver su litio',()=>verAuto(1),'Ver su cobre',()=>verAuto(2)],
  22:['Un viaje en tren','La EMRA incluye dos trenes entre sus iniciativas de mediano plazo: uno urbano en Antofagasta y otro que la une con Mejillones. Súbete y mira cómo podría ser.','Estación y tren referenciales: no muestran un diseño definitivo.','Subir al tren',()=>entraTren(),'Leer el objetivo 1',()=>verOE(1)],
  9:['Pala de cables','Llena los camiones con el mineral del rajo. Las de mayor capacidad cargan uno de los camiones más grandes en solo tres pasadas.','Modelo digital sin marca. Tamaño aproximado al real.']};
-const LEJOS={...LEJOS2,20:[22.2,77.8],5:[31.2,39],1:[32,53.3],2:[28.2,50.9],3:[35.3,49.8],4:[36.5,48.9],8:[46.5,89.5],15:[49.9,88.05],17:[86,82],9:[55,107],10:[29.7,51.7],11:[15.6,37.9],12:[11,37.3],13:[12.6,36],14:[11,34.7]}; // en pantallas verticales se mira desde más atrás
-function ir(i){ let l=LUG[i]; if(LEJOS[i]&&innerWidth<innerHeight) l=[l[0],...LEJOS[i],...l.slice(3)]; $('#ayuda').hidden=true; calla(); marca(i); llegada=null; const F=TXT[i]; if(F) ficha(...F); else $('#ficha').hidden=true; if(innerWidth<innerHeight&&(i===15||i===18||i===19||i>=BASE&&!tema(i))) l=[...l.slice(0,5),{15:.25,18:-4,19:-6.5}[i]??-1.3]; /* más abajo, para que la ficha no tape */ $('#ficha').classList.toggle('lado',i>11&&i<21||i===22||i>=BASE); abreAuto(0); if(i>11&&i<15&&innerWidth>760) l=[...l.slice(0,3),...[[9.75,30.4],[5.4,37.2],[12.25,41.6]][i-12],1.05]; { const t=tema(i); if(t&&innerWidth>760&&innerWidth>innerHeight) l=[...l.slice(0,3),...t.corre,1.05]; } if(i===23){arriba=true;camino=null;mira=null;pinta=true;return;}
+const LEJOS={...LEJOS2,[RIN]:[28.35,49.95],[RIN+1]:[25.9,50.9],20:[22.2,77.8],5:[31.2,39],1:[32,53.3],2:[28.2,50.9],3:[35.3,49.8],4:[36.5,48.9],8:[46.5,89.5],15:[49.9,88.05],17:[86,82],9:[55,107],10:[29.7,51.7],11:[15.6,37.9],12:[11,37.3],13:[12.6,36],14:[11,34.7]}; // en pantallas verticales se mira desde más atrás
+function ir(i){ let l=LUG[i]; if(LEJOS[i]&&innerWidth<innerHeight) l=[l[0],...LEJOS[i],...l.slice(3)]; $('#ayuda').hidden=true; calla(); marca(i); llegada=null; const F=TXT[i]; if(F) ficha(...F); else $('#ficha').hidden=true; if(innerWidth<innerHeight&&(i===15||i===18||i===19||i===RIN||i>=BASE&&i<RIN&&!tema(i))) l=[...l.slice(0,5),{15:.25,18:-4,19:-6.5,[RIN]:-.15}[i]??-1.3]; /* más abajo, para que la ficha no tape */ $('#ficha').classList.toggle('lado',i>11&&i<21||i===22||i>=BASE); abreAuto(0); if(i>11&&i<15&&innerWidth>760) l=[...l.slice(0,3),...[[9.75,30.4],[5.4,37.2],[12.25,41.6]][i-12],1.05]; { const t=tema(i); if(t&&innerWidth>760&&innerWidth>innerHeight) l=[...l.slice(0,3),...t.corre,1.05]; } if(i===23){arriba=true;camino=null;mira=null;pinta=true;return;}
  arriba=false; mira=l; camino=ruta(...pos,l[1],l[2]); if(calmo&&camino){pos=[l[1],l[2]];camino=null;} vel=0; pinta=true; if(i===6) llegada=entraChacabuco; if(i===21) llegada=entraMina; if(i===22) estacion?.llama(); if(i===10) llegada=()=>{ if(!hablando) gesto('saludo'); }; if(i===7) llegada=subeMirador; }
 
 // ---- marca en el suelo
@@ -267,6 +279,7 @@ function toca(cx,cy){ v2.set(cx/innerWidth*2-1,1-cy/cv.clientHeight*2); ray.setF
  if(arriba){ if(ok(x,y)){ pos=pto(ix(x,y)); arriba=false; marca(-1); [yaw,pit]=hacia(32,48,1.8); pinta=true;} return; }
  const n=h.object.material.name, cerca=(a,b,d)=>Math.hypot(pos[0]-a,pos[1]-b)<d; let q=h.object; while(q&&q.name!=='Gorito') q=q.parent; if(q){ ir(10); return cerca(29.1,48,4.6)?habla():undefined; }
  if(h.point.y>.75&&h.point.y<1.5&&x>29.9&&x<34.1&&y>47.1&&y<48.9){ if(!cerca(32,48,5.5)) return ir(1); return verOE(Math.max(1,Math.min(5,Math.round((x-30.4)/.8)+1))); }
+ if(n==='Region') return ir(RIN); if(n==='Maquina') return cerca(ARC[0],ARC[1],2.6)?juega('mito'):ir(RIN+1); if(n==='Rincon') return ir(RIN);
  if(/Mapa/.test(n)) return cerca(36.6,44.1,6)?verMapa(puntoMapa(h.uv)):ir(4); if(/Video/.test(n)) return cerca(41,48,7)?verVideos():ir(3); if(/interior/.test(n)) return cerca(23,48,7.5)?verMuro():ir(2); if(/^OE1 /.test(n)){ const i=TEMAS.findIndex(t=>n==='OE1 '+t.k), l=LUG[12+i]; return cerca(l[1],l[2],2.2)?verTema(i):ir(12+i); } if(/^Pab /.test(n)){ const i=paradaDe(n.slice(4)), l=LUG[i]; return cerca(l[1],l[2],2.2)?verFicha(tema(i)):ir(i); } { const k=/^Puerta OE([2-5])$/.exec(n); if(k) return ir(BASE+4*(k[1]-2)); } if(n==='Puerta Chacabuco') return ir(6); if(n==='Puerta mina') return ir(21); if(/^Tren |^Estacion /.test(n)) return cerca(46,124,17)&&/^Tren /.test(n)?entraTren():ir(22); if(n==='Puerta OE1') return ir(11); if(n==='Ventana 2050') return ir(7); if(n==='camion') return ir(8); if(n==='pala') return ir(9); if(n==='minero') return ir(15); if(n==='aerogenerador') return ir(cerca(...EOL,30)?17:16); if(n==='Poza') return ir(cerca(6,97,17)?19:18); if(n==='Salar pieza') return ir(18); if(/^(Auto |Cargador|Pedestal|Cubo)/.test(n)) return cerca(AUT[0],AUT[1],9)&&auto?verAuto(n==='Cubo litio'?1:n==='Cubo cobre'?2:(auto.k+1)%3):ir(20);
  const p=h.point.y<.45||n==='Mirador salar'||n==='Est hormigon'||n==='Est tactil'?ruta(...pos,x,y):null; if(!p) return; camino=p; mira=null; llegada=null; marca(-1); calla(); $('#ficha').hidden=true; const f=p[p.length-1]; aro.position.set(X(f[0]),PISO+.03+elev(...f),Z(f[1])); aro.visible=true; if(calmo){pos=f;camino=null;aro.visible=false;} pinta=true; }
 let ini=null;
@@ -455,7 +468,7 @@ const ORD=['primera','segunda','tercera'];
 async function palada(){ const c=mina.carga, fi=(...a)=>{ if(modo!=='mina'||minaEn!==4) return; const con=$('#ficha').contains(document.activeElement); ficha(...a); lado(); if(con) $('#hacer button')?.focus({preventScroll:true}); };
  if(c.estado!=='lista'||c.n>2) return; try{ await c.lista; }catch(e){ return fi('No se pudo cargar esta parte','Revisa tu conexión y vuelve a entrar a la mina.','','Volver a mirar todo',()=>verMina(0)); }
  if(!c.palada(n=>n<3?fi(`Palada ${n} de 3`,n===1?'Van unas 120 toneladas. Faltan dos paladas.':'Van unas 250 toneladas. Falta la última.','Rocas y movimientos simulados.',`Soltar la ${ORD[n]} palada`,()=>palada())
-  :fi('¡Camión cargado!','Bastaron tres paladas. Un camión de los más grandes que trabajan en Chile lleva cerca de 370 toneladas por viaje: lo que pesan unos 250 autos.','Comparación propia, con autos de 1,5 toneladas.','Que parta el camión',()=>{ if(!c.parte()) return; sigueC=true; mira=null; fi('Rumbo a la planta','Sube unos 6 km por el camino de la mina, en más de 20 minutos. En la planta, la roca se muele para separar el cobre.','Tiempo estimado con el largo y la velocidad de este modelo.','Cargar otro camión',()=>saltaMina(4),'Volver a mirar todo',()=>verMina(0)); if(calmo) c.adelanta(14); pinta=true; }))) return;
+  :fi('¡Camión cargado!','Bastaron tres paladas. Un camión de los más grandes que trabajan en Chile lleva cerca de 370 toneladas por viaje: lo que pesan unos 250 autos.','Comparación propia, con autos de 1,5 toneladas.','Que parta el camión',()=>{ if(!c.parte()) return; sigueC=true; mira=null; fi('Rumbo a la planta','Sube unos 6 km por el camino de la mina, en más de 20 minutos. En la planta, la roca se muele para separar el cobre.','Tiempo estimado con el largo y la velocidad de este modelo.','Sigue el viaje con Gorito',()=>juega('cobre',3),'Cargar otro camión',()=>saltaMina(4)); if(calmo) c.adelanta(14); pinta=true; }))) return;
  fi(`Palada ${c.n} de 3`,'La pala gira, abre el balde y deja caer el mineral.',''); if(calmo) c.adelanta(11); pinta=true; }
 function aplicaFov(){ mina.zoom(fovMina); cam.fov=fovMina; cam.updateProjectionMatrix(); }
 async function entraMina(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
@@ -570,10 +583,18 @@ function subeMirador(){ if(modo!=='salon') return; modo='mirador'; tecl.clear();
 
 // ---- volver: el botón, la tecla Escape y el «atrás» del teléfono hacen lo mismo
 function volver(){ if(!ocupado) history.back(); }
-addEventListener('popstate',async()=>{ if(modo==='salon') return; const de=modo; ocupado=true; $('#velo').classList.add('on'); await espera(360);
+addEventListener('popstate',async()=>{ if(modo==='juego') return dejaJuego(); if(modo==='salon') return; const de=modo; ocupado=true; $('#velo').classList.add('on'); await espera(360);
  modo='salon'; altura=0; subida=0; mira=null; tecl.clear(); $('#ficha').hidden=true; navSalon(cambiaNav); marca(-1); cv.setAttribute('aria-label','Recorrido 3D del Salón EMRA. Usa las flechas para caminar o los botones para ir a cada lugar.');
  if(de==='mina') saleMina(); if(de==='tren'){ viaje?.parada(0,true); pos=[34.4,123.8]; [yaw,pit]=hacia(32,48,3.4); } else if(de==='mina'){ pos=[53.4,80.1]; [yaw,pit]=hacia(63,84,3.4); } else if(de==='chaca'){ pos=[26.3,36.9]; [yaw,pit]=hacia(32,48,1.4); } else { pos=[42,72]; [yaw,pit]=hacia(32,48,2.6); }
  pinta=true; $('#velo').classList.remove('on'); ocupado=false; });
+
+// ---- juegos de Gorito: páginas del portal que se abren sobre el salón, que mientras tanto deja de dibujarse
+const JUEGOS={cobre:['Ruta del cobre','/rutas-gorito.html?ruta=cobre&p='],litio:['Ruta del litio','/rutas-gorito.html?ruta=litio&p='],mito:['¿Dato o mito?','/dato-o-mito.html?p=']}, juego=$('#juego'); let antesJ='salon', rincon=null;
+function juega(k,p=0){ if(ocupado||modo==='juego') return; const [t,u]=JUEGOS[k]; calla(); tecl.clear(); antesJ=modo; modo='juego'; r.setAnimationLoop(null); $('#juegoT').textContent=t; $('#sale').innerHTML=icono('M20 12H5M11 5l-7 7 7 7')+(antesJ==='mina'?'Volver a la mina':'Volver al salón');
+ const f=E('iframe',{title:t,allow:'autoplay; fullscreen; web-share; clipboard-write',src:u+p}); f.onload=()=>{ $('#juegoC').hidden=true; try{ const d=f.contentDocument; d.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!e.defaultPrevented&&k==='mito') juego.requestClose?.(); }); d.addEventListener('click',e=>{ const a=e.target.closest?.('a[target=_top]'); if(a){ a.target='_blank'; a.rel='noopener'; } },true); }catch{} }; // los enlaces se abren aparte, para no perder el salón
+ $('#juegoC').hidden=false; juego.append(f); juego.showModal(); history.pushState({m:'juego'},''); }
+function dejaJuego(){ modo=antesJ; juego.querySelector('iframe')?.remove(); if(juego.open) juego.close(); t0=performance.now(); pinta=true; r.setAnimationLoop(paso); cv.focus({preventScroll:true}); }
+juego.addEventListener('close',()=>{ if(modo==='juego') history.back(); }); // el botón, Escape y el «atrás» del teléfono terminan en el mismo lugar
 
 // agua y polvo: se mueven solo al aire libre y a la vista; bajo techo no se dibujan
 let parA=0;
@@ -596,6 +617,7 @@ function paso(t){ const dt=Math.min(.05,(t-t0)/1000); t0=t;
  mueveEolico(dt);
  mueveAuto(dt);
  mueveAire(dt);
+ if(!calmo&&modo==='salon'&&!arriba&&rincon?.mueve(dt,pos)) pinta=true;
  if(modo==='mina') pasoMina(dt);
  if(modo==='tren'&&viaje) pasoTren(dt); else if(modo==='salon'&&estacion?.mueve(dt,cam,tactil?.03:0)) pinta=true;
  if(mezcla<1){ mezcla=Math.min(1,mezcla+(calmo?1:dt/.7)); ventana.uniforms.k.value=mezcla; pinta=true; }
@@ -604,7 +626,7 @@ function paso(t){ const dt=Math.min(.05,(t-t0)/1000); t0=t;
  if(pinta&&modo==='tren'){ const [b,c]=viaje.vaiven(); cam.position.set(0,0,0); cam.rotation.set(pit+b,yaw,c); r.render(viaje.esc,cam); pinta=false; }
  if(pinta){ if(arriba){if(innerWidth<innerHeight){cam.position.set(16,112,122);cam.lookAt(6,0,14);}else{cam.position.set(-34,74,112);cam.lookAt(8,0,16);}} else {cam.position.set(X(pos[0]),PISO+OJOS+altura+(modo==='salon'?elev(...pos):0),Z(pos[1]));cam.rotation.set(pit,yaw,0);} detalle(cam.position); cam.updateMatrixWorld(); if(conS){conS=false;contactos();} agua?.refleja(cam); r.shadowMap.needsUpdate=somS; somS=false; r.render(esc,cam); pinta=false; } }
 r.setAnimationLoop(paso);
-window.prueba={get agua(){return agua},polvo,suelo(x,y){ ray.set(new THREE.Vector3(X(x),400,Z(y)),new THREE.Vector3(0,-1,0)); return ray.intersectObjects(solidos.filter(o=>o.material.name==='Arena'),false)[0]?.point.y; },ve(x,y,a,b,z){pos=[x,y];camino=mira=llegada=null;arriba=false;[yaw,pit]=hacia(a,b,z);$('#ficha').hidden=true;$('#ayuda').hidden=true;pinta=true;},avanza(s){for(let i=0;i<s*60;i++){t0=0;paso(1000/60);}t0=performance.now();},ruta,ok,LUG,ir,get pos(){return pos},get andando(){return !!camino||!!mira},info:()=>r.info.render,get modo(){return modo},volver,verChaca,verCiudad,cam,verOE,verMuro,verVideos,verMapa,verTema,verAuto,entraMina,verMina,entraTren,verParada,get viaje(){return viaje},get estacion(){return estacion},get mina(){return mina},elev,habla,get voz(){return voz},get hablando(){return hablando}};
+window.prueba={juega,RIN,get rincon(){return rincon},get agua(){return agua},polvo,suelo(x,y){ ray.set(new THREE.Vector3(X(x),400,Z(y)),new THREE.Vector3(0,-1,0)); return ray.intersectObjects(solidos.filter(o=>o.material.name==='Arena'),false)[0]?.point.y; },ve(x,y,a,b,z){pos=[x,y];camino=mira=llegada=null;arriba=false;[yaw,pit]=hacia(a,b,z);$('#ficha').hidden=true;$('#ayuda').hidden=true;pinta=true;},avanza(s){for(let i=0;i<s*60;i++){t0=0;paso(1000/60);}t0=performance.now();},ruta,ok,LUG,ir,get pos(){return pos},get andando(){return !!camino||!!mira},info:()=>r.info.render,get modo(){return modo},volver,verChaca,verCiudad,cam,verOE,verMuro,verVideos,verMapa,verTema,verAuto,entraMina,verMina,entraTren,verParada,get viaje(){return viaje},get estacion(){return estacion},get mina(){return mina},elev,habla,get voz(){return voz},get hablando(){return hablando}};
 </script>
 </body>
 </html>
