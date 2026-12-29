@@ -132,6 +132,7 @@ import {carga as cargaLuz,viste,vidrio} from './materiales.js';
 import {jardin} from './jardin.js';
 import {creaAgua,creaContacto,pisaContacto,creaPolvo,empolva} from './ambiente.js';
 import {creaMina} from './mina.js';
+import {pulePiso,creaEspejo,enciende,creaAcabado,espejo} from './brillo.js';
 import {creaRincon,MESA,ARC} from './rincon.js';
 import {creaEstacion,creaViaje} from './tren.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -146,7 +147,7 @@ const cam=new THREE.PerspectiveCamera(70,1,.08,1600); cam.rotation.order='YXZ';
 const hemi=new THREE.HemisphereLight('#dcebf7','#b78f66',.9); esc.add(hemi);
 const sol=new THREE.DirectionalLight('#ffe2bd',3); sol.position.set(-75,46,55); sol.castShadow=true; sol.shadow.mapSize.set(tactil?2048:4096,tactil?2048:4096);
 Object.assign(sol.shadow.camera,{left:-62,right:90,top:62,bottom:-62,near:1,far:260}); sol.shadow.bias=-.0004; sol.shadow.normalBias=.05; esc.add(sol);
-let pinta=true, somS=true, somC=true, conS=true; const sombras=()=>{somS=somC=conS=pinta=true; agua?.marca();}; let agua=null; // nada se mueve: las sombras se calculan solo al llegar cada modelo
+let pinta=true, somS=true, somC=true, conS=true; const sombras=()=>{somS=somC=conS=pinta=true; agua?.marca();}; let agua=null, brillo=null, acabado=null, antesD=0, lento=0, pinta2=false; /* si el computador va lento, el salón vuelve solo a la versión liviana */ // nada se mueve: las sombras se calculan solo al llegar cada modelo
 
 // ---- grano en los materiales según la posición en el mundo
 const GRANO={Arena:[.5,.22],Hormigon:[1.4,.14],Piso:[.9,.12],Piso_pulido:[.8,.1],Piedra:[5,.5],Tierra_ruinas:[1.2,.3],Acero_corten:[2.5,.3],Madera:[1,.35],Grava:[6,.3]};
@@ -162,7 +163,7 @@ vec3 q=(vMun+200.)*${e.toFixed(2)}${tabla?'*vec3(.6,9.,.6)':''}; float g=ru(q)*.
 
 const contactos=creaContacto(r,esc,tactil), polvo=creaPolvo(esc,tactil); if(calmo) polvo.ve(false);
 const solidos=[]; let detalle=()=>{}; // plantas y rocas: más detalle en las que están cerca
-const draco=new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'), conLuz=cargaLuz(pm,esc);
+const draco=new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/'), conLuz=cargaLuz(pm,esc,tactil);
 new GLTFLoader().setDRACOLoader(draco).load('salon.glb',async g=>{ const luces=await conLuz.catch(()=>null); // si falla la luz calculada, queda la luz simple
   g.scene.traverse(o=>{ if(!o.isMesh) return; const zona=/^S_/.test(o.name)?'salon':/^E_/.test(o.name)?'plaza':/^P_/.test(o.name)?'pabellon':null; if(zona){ o.material=o.material.clone(); o.geometry.setAttribute('uvLuz',o.geometry.attributes.uv); } const m=o.material, n=m.name.replace(/ /g,'_');
     const vid=n==='Vidrio'; o.castShadow=!vid&&!/Logo|Mapa|Video/.test(n)&&n!=='Arena'; o.receiveShadow=!vid;
@@ -171,13 +172,13 @@ new GLTFLoader().setDRACOLoader(draco).load('salon.glb',async g=>{ const luces=a
     if(/^Material_|^tripo/.test(n)){m.metalnessMap=null;m.metalness=0;m.roughnessMap=null;m.roughness=/^tripo/.test(n)?.4:.85;}
     if(luces&&/^Material_|^tripo/.test(n)) m.envMap=luces.dentro;
     if(!(luces&&viste(m,n,zona))&&GRANO[n]) grano(m,GRANO[n],n==='Madera');
-    if(n==='Arena') pisaContacto(m);
+    if(n==='Arena') pisaContacto(m); if(luces&&!tactil&&(zona==='salon'||zona==='pabellon')&&n==='Piso_pulido') pulePiso(m);
     if(m.map) m.map.anisotropy=8;
   });
   { const t=g.scene.getObjectByName('Trabajador'); if(t){ t.position.set(X(TRA[0]),-.035,Z(TRA[1])); t.rotation.set(0,TRA[2],0); t.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.name='trabajador'; m.envMap=null; m.envMapIntensity=1.2; m.roughness=.8;
      m.onBeforeCompile=s=>{ s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=max(vec3(0.),mix(vec3(dot(diffuseColor.rgb,vec3(.3333))),pow(diffuseColor.rgb,vec3(.9)),1.35))*vec3(1.16,1.08,1.);'); }; });
      } } // se aviva el color
-  if(luces){ hemi.intensity=.3; esc.fog.color.set('#c9d3da'); }
+  if(luces){ enciende(esc,X,Z); if(!tactil){ brillo=creaEspejo(r,esc); acabado=creaAcabado(r); } hemi.intensity=.3; esc.fog.color.set('#c9d3da'); }
   else for(const [x,y] of [[27.5,48],[36.5,48],[11,36]]){ const l=new THREE.PointLight('#ffe6c8',20,16,1.6); l.position.set(X(x),2.4,Z(y)); esc.add(l); }
   jardin(new GLTFLoader().setDRACOLoader(draco),esc,luces,sombras).then(f=>{detalle=f;pinta=true;window.plantas=true;}).catch(e=>console.warn('Sin plantas',e));
   sombras();
@@ -626,9 +627,9 @@ function paso(t){ const dt=Math.min(.05,(t-t0)/1000); t0=t;
  if(pinta&&modo==='chaca'){ cam.position.set(0,0,0); cam.rotation.set(pit,yaw,0); r.shadowMap.needsUpdate=somC; somC=false; r.render(escC,cam); pinta=false; }
  if(pinta&&modo==='mina'){ cam.position.copy(ojoMina()); cam.rotation.set(pit,yaw,0); r.shadowMap.needsUpdate=sombraM; sombraM=false; r.render(mina.esc,cam); pinta=false; }
  if(pinta&&modo==='tren'){ const [b,c]=viaje.vaiven(); cam.position.set(0,0,0); cam.rotation.set(pit+b,yaw,c); r.render(viaje.esc,cam); pinta=false; }
- if(pinta){ if(arriba){if(innerWidth<innerHeight){cam.position.set(16,112,122);cam.lookAt(6,0,14);}else{cam.position.set(-34,74,112);cam.lookAt(8,0,16);}} else {cam.position.set(X(pos[0]),PISO+OJOS+altura+(modo==='salon'?elev(...pos):0),Z(pos[1]));cam.rotation.set(pit,yaw,0);} detalle(cam.position); cam.updateMatrixWorld(); if(conS){conS=false;contactos();} agua?.refleja(cam); r.shadowMap.needsUpdate=somS; somS=false; r.render(esc,cam); pinta=false; } }
+ if(pinta){ if(arriba){if(innerWidth<innerHeight){cam.position.set(16,112,122);cam.lookAt(6,0,14);}else{cam.position.set(-34,74,112);cam.lookAt(8,0,16);}} else {cam.position.set(X(pos[0]),PISO+OJOS+altura+(modo==='salon'?elev(...pos):0),Z(pos[1]));cam.rotation.set(pit,yaw,0);} detalle(cam.position); cam.updateMatrixWorld(); if(conS){conS=false;contactos();} agua?.refleja(cam); if(modo!=='mirador') brillo?.refleja(cam); r.shadowMap.needsUpdate=somS; somS=false; r.render(esc,cam); if(modo==='salon'&&!arriba) acabado?.(cam); if(brillo&&modo==='salon'&&espejo.hayE.value){ const h=performance.now(), d=h-antesD; antesD=h; if(d<250){ lento+=d>30?1:lento>0?-1:0; if(lento>60){ brillo=acabado=null; espejo.hayE.value=0; pinta2=true; } } } pinta=pinta2; pinta2=false; } }
 r.setAnimationLoop(paso);
-window.prueba={juega,RIN,get rincon(){return rincon},get agua(){return agua},polvo,suelo(x,y){ ray.set(new THREE.Vector3(X(x),400,Z(y)),new THREE.Vector3(0,-1,0)); return ray.intersectObjects(solidos.filter(o=>o.material.name==='Arena'),false)[0]?.point.y; },ve(x,y,a,b,z){pos=[x,y];camino=mira=llegada=null;arriba=false;[yaw,pit]=hacia(a,b,z);$('#ficha').hidden=true;$('#ayuda').hidden=true;pinta=true;},avanza(s){for(let i=0;i<s*60;i++){t0=0;paso(1000/60);}t0=performance.now();},ruta,ok,LUG,ir,get pos(){return pos},get andando(){return !!camino||!!mira},info:()=>r.info.render,get modo(){return modo},volver,verChaca,verCiudad,cam,verOE,verMuro,verVideos,verMapa,verTema,verAuto,entraMina,verMina,entraTren,verParada,get viaje(){return viaje},get estacion(){return estacion},get mina(){return mina},elev,habla,get voz(){return voz},get hablando(){return hablando}};
+window.prueba={get brillo(){return brillo},get lento(){return lento},r,juega,RIN,get rincon(){return rincon},get agua(){return agua},polvo,suelo(x,y){ ray.set(new THREE.Vector3(X(x),400,Z(y)),new THREE.Vector3(0,-1,0)); return ray.intersectObjects(solidos.filter(o=>o.material.name==='Arena'),false)[0]?.point.y; },ve(x,y,a,b,z){pos=[x,y];camino=mira=llegada=null;arriba=false;[yaw,pit]=hacia(a,b,z);$('#ficha').hidden=true;$('#ayuda').hidden=true;pinta=true;},avanza(s){for(let i=0;i<s*60;i++){t0=0;paso(1000/60);}t0=performance.now();},ruta,ok,LUG,ir,get pos(){return pos},get andando(){return !!camino||!!mira},info:()=>r.info.render,get modo(){return modo},volver,verChaca,verCiudad,cam,verOE,verMuro,verVideos,verMapa,verTema,verAuto,entraMina,verMina,entraTren,verParada,get viaje(){return viaje},get estacion(){return estacion},get mina(){return mina},elev,habla,get voz(){return voz},get hablando(){return hablando}};
 </script>
 </body>
 </html>

@@ -10,10 +10,10 @@ const G={}; // texturas y reflejos ya cargados
 // si una descarga se corta, se intenta de nuevo antes de rendirse
 export const insiste=async(f,n=4)=>{ for(let i=1;;i++) try{ return await f(); }catch(e){ if(i>=n) throw e; await new Promise(k=>setTimeout(k,350*i)); } };
 const una=(u,srgb,rep=true)=>insiste(()=>C.loadAsync(u)).then(t=>{ if(srgb) t.colorSpace=THREE.SRGBColorSpace; if(rep){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;} else {t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;} return t; });
-export async function carga(pm,esc){
+export async function carga(pm,esc,tactil){
   const hdr=u=>insiste(()=>new RGBELoader().loadAsync(u)).then(t=>{const e=pm.fromEquirectangular(t).texture; t.dispose(); return e;});
   await Promise.all([...Object.keys(T).flatMap(k=>[una(`tx/${k}-d.webp`,1).then(t=>{(G[k]??={}).d=t;}),una(`tx/${k}-n.webp`).then(t=>{(G[k]??={}).n=t;})]),
-    una('luz/salon.webp',0,false).then(t=>{t.flipY=false;G.salon=t;}),una('luz/plaza.webp',0,false).then(t=>{t.flipY=false;G.plaza=t;}),una('luz/pabellon.webp',0,false).then(t=>{t.flipY=false;G.lzPab=t;}),hdr('luz/pabellon.hdr').then(t=>{G.pabellon=t;}),
+    una(tactil?'luz/salon-m.webp':'luz/salon.webp',0,false).then(t=>{t.flipY=false;G.salon=t;}),una('luz/plaza.webp',0,false).then(t=>{t.flipY=false;G.plaza=t;}),una(tactil?'luz/pabellon-m.webp':'luz/pabellon.webp',0,false).then(t=>{t.flipY=false;G.lzPab=t;}),hdr('luz/pabellon.hdr').then(t=>{G.pabellon=t;}),
     hdr('luz/dentro.hdr').then(t=>{G.dentro=t;}),hdr('luz/fuera.hdr').then(t=>{G.fuera=t;}),
     una('luz/cielo.webp',1,false).then(t=>{ t.wrapS=THREE.RepeatWrapping; t.repeat.x=-1; const m=new THREE.Mesh(new THREE.SphereGeometry(1350,64,32,0,Math.PI*2,0,Math.PI/2),new THREE.MeshBasicMaterial({map:t,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false})); m.renderOrder=-2; m.position.y=-20; esc.add(m); })]);
   esc.environment=G.fuera; return G;

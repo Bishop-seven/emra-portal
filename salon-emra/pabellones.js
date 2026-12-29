@@ -72,7 +72,7 @@ export async function arma(p,{gl,esc,X,Z,PISO,solidos,carga,luces,listo}){
   // mueble con zócalo retirado
   const caja=(w,h,d,y,m)=>{ const g=new THREE.BoxGeometry(w,h,d), u=g.attributes.uv, n=g.attributes.normal; for(let i=0;i<u.count;i++) if(Math.abs(n.getY(i))<.5) u.setXY(i,u.getY(i)*.45,u.getX(i)*(Math.abs(n.getX(i))>.5?.7:1.3)); const o=new THREE.Mesh(g,m); o.position.y=y; o.castShadow=o.receiveShadow=true; H.add(o); solidos.push(o); return o; };
   caja(2.5,.74,1.4,.53,mad); caja(2.38,.16,1.28,.08,osc); const lomo=caja(2.52,.03,1.42,.886,osc); lomo.receiveShadow=true;
-  { const o=new THREE.Mesh(new THREE.PlaneGeometry(3.5,2.4),new THREE.MeshBasicMaterial({map:mancha,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})); o.rotation.x=-Math.PI/2; o.position.y=.012; H.add(o); }
+  if(p.aire||!luces){ const o=new THREE.Mesh(new THREE.PlaneGeometry(3.5,2.4),new THREE.MeshBasicMaterial({map:mancha,transparent:true,depthWrite:false,toneMapped:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1})); o.rotation.x=-Math.PI/2; o.position.y=.012; H.add(o); }
   H.position.set(X(t.mesa[0]),PISO,Z(t.mesa[1])); H.rotation.y=t.giro;
   const g=await new Promise((ok,no)=>gl.load('pab/'+t.k+'.glb',ok,undefined,no)), ao=carga.load('pab/'+t.k+'-ao.webp',listo); ao.flipY=false;
   g.scene.traverse(o=>{ if(!o.isMesh) return; const m=o.material; m.name='Pab '+t.k; m.aoMap=ao; env(m,1.15); o.castShadow=o.receiveShadow=true; solidos.push(o); }); g.scene.position.y=.951; H.add(g.scene); }));
