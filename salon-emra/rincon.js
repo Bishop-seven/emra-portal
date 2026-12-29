@@ -55,11 +55,11 @@ export async function creaRincon({esc,X,Z,PISO,solidos,luces,tactil,listo}){
  caja(A,0,.45,-.05,.73,.9,.66,osc); caja(A,0,1.3,-.27,.73,1.2,.18,osc); caja(A,0,1.78,-.08,.73,.25,.6,osc); caja(A,0,.49,.284,.73,.62,.012,azu,false);
  inc(caja(A,0,.955,.25,.73,.09,.31,osc),.29);
  const pant=lona(320,256,pinta1); function pinta1(k){ k.imageSmoothingEnabled=false; k.fillStyle='#0d1b3a'; k.fillRect(0,0,320,256); k.fillStyle='#17305f'; for(let y=0;y<256;y+=8) k.fillRect(0,y,320,3); k.textAlign='center'; k.textBaseline='middle';
-  k.font='30px '+FU; k.fillStyle='#4fe08a'; k.fillText('¿Dato',160,38); k.fillStyle='#fff'; k.fillText('o',160,70); k.fillStyle='#ff7a4a'; k.fillText('mito?',160,102);
+  k.font='30px '+FU; const [a,m,z]=pinta1.mas?['¿Cuál','es','más?']:['¿Dato','o','mito?']; k.fillStyle=pinta1.mas?'#ffb52e':'#4fe08a'; k.fillText(a,160,38); k.fillStyle='#fff'; k.fillText(m,160,70); k.fillStyle=pinta1.mas?'#3fc6ff':'#ff7a4a'; k.fillText(z,160,102);
   const g=['..XXXXXX..','.XXXXXXXX.','XXXXXXXXXX','.RRRRRRRR.','.RWWRRWWR.','.RWNRRWNR.','.RRRRRRRR.','.BBWWWWBB.','.BBBBBBBB.','..BB..BB..'], q={X:'#dfe3e6',R:'#d8442a',W:'#fff',N:'#16181b',B:'#1f62c4'}; g.forEach((f,j)=>[...f].forEach((c,i)=>{ if(q[c]){ k.fillStyle=q[c]; k.fillRect(125+i*7,126+j*7,7,7); } }));
   if(!pinta1.no){ k.font='20px '+FU; k.fillStyle='#ffd23f'; k.fillText('Toca para jugar',160,226); } }
  inc(caja(A,0,1.335,-.005,.73,.62,.02,osc,false),-.367); const v0=inc(pon(A,new THREE.PlaneGeometry(.62,.496),new THREE.MeshBasicMaterial({name:'Maquina',map:pant,toneMapped:false}),0,1.345,.012,false),-.367);
- { const t=cartel(A,'Dato o mito',.17,AMA,TINTA,'Maquina',0,1.79,.231); t.scale.x=Math.min(1,.71/t.geometry.parameters.width); caja(A,0,1.79,.222,.73,.25,.012,mat(AMA,'Maquina'),false); }
+ { const t=cartel(A,'A jugar',.17,AMA,TINTA,'Maquina',0,1.79,.231); t.scale.x=Math.min(1,.71/t.geometry.parameters.width); caja(A,0,1.79,.222,.73,.25,.012,mat(AMA,'Maquina'),false); }
  { const pal1=new THREE.Group(); pal1.position.set(-.22,1.01,.24); pal1.rotation.x=.29; A.add(pal1); pon(pal1,new THREE.CylinderGeometry(.009,.009,.1,8),mat('#c9ced2','Maquina',{metalness:.8,roughness:.3}),0,.05,0,false); pon(pal1,new THREE.SphereGeometry(.027,16,12),mat('#e0301e','Maquina',{roughness:.3}),0,.11,0,false);
   for(const [x,c] of [[.05,'#ff5a3c'],[.2,'#3cc873']]) inc(pon(A,new THREE.CylinderGeometry(.043,.048,.03,24),mat(c,'Maquina',{roughness:.35}),x,1.012,.24,false),.29); }
  for(const x of [-.12,.12]) caja(A,x,.42,.294,.1,.16,.012,osc,false);
@@ -68,5 +68,5 @@ export async function creaRincon({esc,X,Z,PISO,solidos,luces,tactil,listo}){
  G.traverse(o=>{ if(o.isMesh&&o.material.name!=='Sombra') solidos.push(o); }); solidos.splice(solidos.indexOf(mapa),1); // al tocar la mesa basta su caja
  listo();
  // vida: el tren avanza y la pantalla parpadea, solo si hay alguien a menos de 6 metros mirando
- let t=0,b=0; return {grupo:G,tris:I.length/3,mueve(dt,pos){ if(Math.hypot(pos[0]-27,pos[1]-52.5)>6) return false; t+=dt; b+=dt; if(t<.033) return false; s+=Math.min(t,.1)*3.2; t=0; if(s>riel.L+9) s=0; ponTren(); if(b>.75){ b=0; pinta1.no=!pinta1.no; pant.redibuja(); } return true; }};
+ let t=0,b=0,n=0; return {grupo:G,tris:I.length/3,enPantalla:()=>pinta1.mas?'mas':'mito',mueve(dt,pos){ if(Math.hypot(pos[0]-27,pos[1]-52.5)>6) return false; t+=dt; b+=dt; if(t<.033) return false; s+=Math.min(t,.1)*3.2; t=0; if(s>riel.L+9) s=0; ponTren(); if(b>.75){ b=0; pinta1.no=!pinta1.no; if(++n%6===0) pinta1.mas=!pinta1.mas; pant.redibuja(); } return true; }};
 }

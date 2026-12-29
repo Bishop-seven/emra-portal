@@ -37,6 +37,10 @@
       "destination": "/salon-emra/index.html"
     },
     {
+      "source": "/cual-es-mas",
+      "destination": "/cual-es-mas.html"
+    },
+    {
       "source": "/((?!api/|_vercel/).*)",
       "destination": "/index.html"
     }
