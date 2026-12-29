@@ -262,7 +262,7 @@ const aro=new THREE.Mesh(new THREE.RingGeometry(.22,.3,40),new THREE.MeshBasicMa
 const ray=new THREE.Raycaster(), v2=new THREE.Vector2();
 function toca(cx,cy){ v2.set(cx/innerWidth*2-1,1-cy/cv.clientHeight*2); ray.setFromCamera(v2,cam);
  if(modo==='chaca'){ const t=ray.intersectObjects(tocables,true)[0]; let o=t?.object; while(o&&o.userData.i===undefined) o=o.parent; o?verChaca(o.userData.i):($('#ficha').hidden=true); return; }
- if(modo==='mirador'||modo==='mina'||modo==='tren') return; const h=ray.intersectObjects(solidos,false)[0]; if(!h) return; const x=h.point.x+32,y=h.point.z+48;
+ if(modo==='mina'&&minaEn===4&&mina.carga.tocada(ray.ray)) return palada(); if(modo==='mirador'||modo==='mina'||modo==='tren') return; const h=ray.intersectObjects(solidos,false)[0]; if(!h) return; const x=h.point.x+32,y=h.point.z+48;
  $('#ayuda').hidden=true;
  if(arriba){ if(ok(x,y)){ pos=pto(ix(x,y)); arriba=false; marca(-1); [yaw,pit]=hacia(32,48,1.8); pinta=true;} return; }
  const n=h.object.material.name, cerca=(a,b,d)=>Math.hypot(pos[0]-a,pos[1]-b)<d; let q=h.object; while(q&&q.name!=='Gorito') q=q.parent; if(q){ ir(10); return cerca(29.1,48,4.6)?habla():undefined; }
@@ -271,7 +271,7 @@ function toca(cx,cy){ v2.set(cx/innerWidth*2-1,1-cy/cv.clientHeight*2); ray.setF
  const p=h.point.y<.45||n==='Mirador salar'||n==='Est hormigon'||n==='Est tactil'?ruta(...pos,x,y):null; if(!p) return; camino=p; mira=null; llegada=null; marca(-1); calla(); $('#ficha').hidden=true; const f=p[p.length-1]; aro.position.set(X(f[0]),PISO+.03+elev(...f),Z(f[1])); aro.visible=true; if(calmo){pos=f;camino=null;aro.visible=false;} pinta=true; }
 let ini=null;
 cv.addEventListener('pointerdown',e=>{ if(ini) return; cv.setPointerCapture(e.pointerId); ini={id:e.pointerId,x:e.clientX,y:e.clientY,px:e.clientX,py:e.clientY,mov:false}; });
-cv.addEventListener('pointermove',e=>{ if(!ini||e.pointerId!==ini.id) return; if(!ini.mov&&Math.hypot(e.clientX-ini.x,e.clientY-ini.y)<8) return; ini.mov=true; cv.classList.add('arrastra'); $('#ayuda').hidden=true; const k=cam.fov/57.3/cv.clientHeight*1.15; if(!arriba){yaw+=(e.clientX-ini.px)*k; pit=Math.max(-1.1,Math.min(1.1,pit+(e.clientY-ini.py)*k)); mira=null;} ini.px=e.clientX; ini.py=e.clientY; pinta=true; });
+cv.addEventListener('pointermove',e=>{ if(!ini||e.pointerId!==ini.id) return; if(!ini.mov&&Math.hypot(e.clientX-ini.x,e.clientY-ini.y)<8) return; ini.mov=true; sigueC=false; cv.classList.add('arrastra'); $('#ayuda').hidden=true; const k=cam.fov/57.3/cv.clientHeight*1.15; if(!arriba){yaw+=(e.clientX-ini.px)*k; pit=Math.max(-1.1,Math.min(1.1,pit+(e.clientY-ini.py)*k)); mira=null;} ini.px=e.clientX; ini.py=e.clientY; pinta=true; });
 const suelta=(e,t)=>{ if(!ini||e.pointerId!==ini.id) return; const m=ini.mov; ini=null; cv.classList.remove('arrastra'); toque=t&&!m; };
 let toque=false, fovMina=66; cv.addEventListener('click',e=>{ if(toque){toque=false; toca(e.clientX,e.clientY);} }); // en «click» y no antes: si no, el mismo toque cerraría el panel recién abierto
 cv.addEventListener('pointerup',e=>suelta(e,true)); cv.addEventListener('pointercancel',e=>suelta(e,false));
@@ -438,23 +438,33 @@ async function entraChacabuco(){ if(ocupado||modo!=='salon') return; ocupado=tru
  history.pushState({m:'chaca'},''); $('#velo').classList.remove('on'); ocupado=false; }
 
 // ==================== MIRADOR DE LA MINA: rajo a escala real, se carga solo al visitarlo
-let mina=null, minaEn=0, parM=0, fovA=66;
+let sombraM=true, sigueC=true, mina=null, minaEn=0, parM=0, fovA=66;
 const FMINA=[
  ['El rajo',['rajo'],'Una mina a escala real','Así de grande es uno de los mayores rajos de cobre de la región: 4,6 km de largo y 2,8 km de ancho. Estás parado en el borde. Los puntitos que se mueven en el camino son camiones de 15 metros.','Contorno real de una mina de la región: © colaboradores de OpenStreetMap. Imagen: datos modificados de Copernicus Sentinel-2 (2026). Interior y profundidad aproximados.','Usar binoculares',()=>verMina(1),'Comparar tamaños',()=>verMina(3)],
  ['Binoculares',['camion'],'Ese puntito era un camión','Es el mismo camión de 15 metros que viste junto al salón. Cada escalón de la mina, llamado banco, mide otros 15 metros de alto, y el camino tiene 40 metros de ancho.','Medidas de bancos y caminos: informe técnico de una mina de la región, 2022.','Mirar el fondo',()=>verMina(2),'Volver a mirar todo',()=>verMina(0)],
- ['El fondo',['pala'],'Aquí se carga el mineral','La pala llena los camiones, que suben por el camino hasta la planta. La subida es de unos 6 km y toma más de 20 minutos.','Tiempo estimado con el largo y la velocidad de este modelo.','Comparar tamaños',()=>verMina(3),'Volver a mirar todo',()=>verMina(0)],
- ['Comparar',['comp'],'¿Cuántos estadios caben?','Lo naranjo es el Estadio Regional de Antofagasta, a la misma escala. En la superficie de este rajo caben más de 300 como ese.','Cálculo propio con los contornos de OpenStreetMap.','Usar binoculares',()=>verMina(1),'Volver a mirar todo',()=>verMina(0)]];
-const fovDe=i=>{ const alta=innerWidth<innerHeight; if(i===0) return alta?80:66; const d=mina.ojo.distanceTo([0,mina.punto.camion,mina.punto.pala,mina.punto.comp][i]); return Math.min(60,2*57.3*Math.atan([0,38,62,330][i]*(alta?1.6:1)/d)); };
-function mirada(i){ const p=[mina.punto.rajo,mina.punto.camion,mina.punto.pala,mina.punto.comp][i], v=p.clone().sub(mina.ojo), baja=innerWidth<innerHeight?.2:0; return [Math.atan2(-v.x,-v.z)+(innerWidth>760&&i?fovDe(i)/57.3*.16:0),Math.atan2(v.y,Math.hypot(v.x,v.z))-fovDe(i)/57.3*baja]; }
-function verMina(i,quieto){ minaEn=i; marca(i); ficha(...FMINA[i].slice(2)); lado(); fovA=fovDe(i); if(quieto){ [yaw,pit]=mirada(i); fovMina=fovA; } else { mira=[]; mira.a=mirada(i); } mina.rotulos(FMINA[i][1],fovA,cv.clientHeight); aplicaFov(); pinta=true; }
+ ['El fondo',['pala'],'Aquí se carga el mineral','La pala llena los camiones, que suben por el camino hasta la planta. La subida es de unos 6 km y toma más de 20 minutos.','Tiempo estimado con el largo y la velocidad de este modelo.','Cargar el camión',()=>verMina(4),'Volver a mirar todo',()=>verMina(0)],
+ ['Comparar',['comp'],'¿Cuántos estadios caben?','Lo naranjo es el Estadio Regional de Antofagasta, a la misma escala. En la superficie de este rajo caben más de 300 como ese.','Cálculo propio con los contornos de OpenStreetMap.','Usar binoculares',()=>verMina(1),'Volver a mirar todo',()=>verMina(0)],
+ ['Cargar',['carga'],'Carga el camión','Estás en el fondo, junto a la pala. Su balde ya tiene mineral: toca el botón o la pala para soltarlo en el camión.','Rocas y movimientos simulados.','Soltar la primera palada',()=>palada(),'Volver a mirar todo',()=>verMina(0)]];
+const alta=()=>innerWidth<innerHeight, ojoMina=()=>minaEn===4?mina.carga.ojo(alta()):mina.ojo;
+const fovDe=i=>{ const alta=innerWidth<innerHeight; if(i===0) return alta?80:66; if(i===4) return alta?70:52; const d=mina.ojo.distanceTo([0,mina.punto.camion,mina.punto.pala,mina.punto.comp][i]); return Math.min(60,2*57.3*Math.atan([0,38,62,330][i]*(alta?1.6:1)/d)); };
+function mirada(i){ const p=[mina.punto.rajo,mina.punto.camion,mina.punto.pala,mina.punto.comp,i===4&&mina.carga.mira(alta())][i], v=p.clone().sub(ojoMina()), baja=innerWidth<innerHeight?.2:0; return [Math.atan2(-v.x,-v.z)+(innerWidth>760&&i?fovDe(i)/57.3*.16:0),Math.atan2(v.y,Math.hypot(v.x,v.z))-fovDe(i)/57.3*baja]; }
+async function saltaMina(i){ if(ocupado) return; ocupado=true; $('#velo').classList.add('on'); await espera(360); if(modo==='mina') verMina(i,true); $('#velo').classList.remove('on'); ocupado=false; } // al fondo se baja con un fundido: cambia el lugar desde donde se mira
+function verMina(i,quieto){ if(!quieto&&(i===4)!==(minaEn===4)) return saltaMina(i); if(i===4) mina.carga.reinicia(); minaEn=i; marca(i); ficha(...FMINA[i].slice(2)); lado(); fovA=fovDe(i); if(quieto){ [yaw,pit]=mirada(i); fovMina=fovA; } else { mira=[]; mira.a=mirada(i); } mina.rotulos(FMINA[i][1],fovA,cv.clientHeight); aplicaFov(); if(i===2||i===4) sombraM=true; pinta=true; }
+// ---- cargar el camión: tres paladas y parte
+const ORD=['primera','segunda','tercera'];
+async function palada(){ const c=mina.carga, fi=(...a)=>{ if(modo!=='mina'||minaEn!==4) return; const con=$('#ficha').contains(document.activeElement); ficha(...a); lado(); if(con) $('#hacer button')?.focus({preventScroll:true}); };
+ if(c.estado!=='lista'||c.n>2) return; try{ await c.lista; }catch(e){ return fi('No se pudo cargar esta parte','Revisa tu conexión y vuelve a entrar a la mina.','','Volver a mirar todo',()=>verMina(0)); }
+ if(!c.palada(n=>n<3?fi(`Palada ${n} de 3`,n===1?'Van unas 120 toneladas. Faltan dos paladas.':'Van unas 250 toneladas. Falta la última.','Rocas y movimientos simulados.',`Soltar la ${ORD[n]} palada`,()=>palada())
+  :fi('¡Camión cargado!','Bastaron tres paladas. Un camión de los más grandes que trabajan en Chile lleva cerca de 370 toneladas por viaje: lo que pesan unos 250 autos.','Comparación propia, con autos de 1,5 toneladas.','Que parta el camión',()=>{ if(!c.parte()) return; sigueC=true; mira=null; fi('Rumbo a la planta','Sube unos 6 km por el camino de la mina, en más de 20 minutos. En la planta, la roca se muele para separar el cobre.','Tiempo estimado con el largo y la velocidad de este modelo.','Cargar otro camión',()=>saltaMina(4),'Volver a mirar todo',()=>verMina(0)); if(calmo) c.adelanta(14); pinta=true; }))) return;
+ fi(`Palada ${c.n} de 3`,'La pala gira, abre el balde y deja caer el mineral.',''); if(calmo) c.adelanta(11); pinta=true; }
 function aplicaFov(){ mina.zoom(fovMina); cam.fov=fovMina; cam.updateProjectionMatrix(); }
 async function entraMina(){ if(ocupado||modo!=='salon') return; ocupado=true; calla(); if($('#panel').open) $('#panel').close(); tecl.clear(); camino=null; mira=null; aro.visible=false; $('#velo').classList.add('on'); await espera(360);
- try{ mina??=await creaMina({gl:new GLTFLoader().setDRACOLoader(draco),camion:MAQ.camion,pala:MAQ.pala}); }catch(e){ console.warn('Sin mina',e); $('#velo').classList.remove('on'); ocupado=false; ficha('No se pudo cargar la mina','Revisa tu conexión e inténtalo otra vez.','','Reintentar',()=>ir(21)); return; }
+ try{ mina??=await creaMina({gl:new GLTFLoader().setDRACOLoader(draco),camion:MAQ.camion,pala:MAQ.pala,fino:!tactil}); }catch(e){ console.warn('Sin mina',e); $('#velo').classList.remove('on'); ocupado=false; ficha('No se pudo cargar la mina','Revisa tu conexión e inténtalo otra vez.','','Reintentar',()=>ir(21)); return; }
  modo='mina'; cam.near=.5; cam.far=60000; $('#ayuda').hidden=true; cambiaNav([...FMINA.map((f,i)=>[f[0],()=>verMina(i)])]); verMina(0,true); cv.setAttribute('aria-label','Mirador de una mina de cobre a rajo abierto. Usa las flechas para mirar alrededor.');
  history.pushState({m:'mina'},''); $('#velo').classList.remove('on'); ocupado=false; }
 function saleMina(){ cam.near=.08; cam.far=1600; talla(); }
 function pasoMina(dt){ if(Math.abs(fovA-fovMina)>.02){ fovMina=calmo?fovA:fovMina+(fovA-fovMina)*Math.min(1,3.5*dt); aplicaFov(); pinta=true; }
- if(minaEn===1&&mira?.a) mira.a=mirada(1); if(calmo) return mina.sigue(); parM+=dt; if(parM<(tactil?.045:.03)) return; const ant=minaEn===1&&!ini&&!mira&&!tecl.size?mirada(1):null; mina.mueve(parM); mina.sigue(); if(ant){ const n=mirada(1); yaw+=ang(n[0]-ant[0]); pit+=n[1]-ant[1]; } parM=0; pinta=true; }
+ if(minaEn===4&&mina.carga.paso(dt)){ sombraM=pinta=true; if(sigueC&&mina.carga.estado==='sale'&&!ini&&!tecl.size){ const v=mina.carga.camion.clone().sub(ojoMina()), k=Math.min(1,3.2*dt); v.y+=3; yaw+=ang(Math.atan2(-v.x,-v.z)+(innerWidth>760?fovMina/57.3*.16:0)-yaw)*k; pit+=(Math.atan2(v.y,Math.hypot(v.x,v.z))-(alta()?fovMina/57.3*.2:0)-pit)*k; } } if(minaEn===1&&mira?.a) mira.a=mirada(1); if(calmo) return mina.sigue(); parM+=dt; if(parM<(tactil?.045:.03)) return; const ant=minaEn===1&&!ini&&!mira&&!tecl.size?mirada(1):null; mina.mueve(parM); mina.sigue(); if(ant){ const n=mirada(1); yaw+=ang(n[0]-ant[0]); pit+=n[1]-ant[1]; } parM=0; pinta=true; }
 
 // ==================== VIAJE EN TREN: estación afuera y tres paradas en 360
 let estacion=null, viaje=null, parada=0, parT=0;
@@ -590,7 +600,7 @@ function paso(t){ const dt=Math.min(.05,(t-t0)/1000); t0=t;
  if(modo==='tren'&&viaje) pasoTren(dt); else if(modo==='salon'&&estacion?.mueve(dt,cam,tactil?.03:0)) pinta=true;
  if(mezcla<1){ mezcla=Math.min(1,mezcla+(calmo?1:dt/.7)); ventana.uniforms.k.value=mezcla; pinta=true; }
  if(pinta&&modo==='chaca'){ cam.position.set(0,0,0); cam.rotation.set(pit,yaw,0); r.shadowMap.needsUpdate=somC; somC=false; r.render(escC,cam); pinta=false; }
- if(pinta&&modo==='mina'){ cam.position.copy(mina.ojo); cam.rotation.set(pit,yaw,0); r.render(mina.esc,cam); pinta=false; }
+ if(pinta&&modo==='mina'){ cam.position.copy(ojoMina()); cam.rotation.set(pit,yaw,0); r.shadowMap.needsUpdate=sombraM; sombraM=false; r.render(mina.esc,cam); pinta=false; }
  if(pinta&&modo==='tren'){ const [b,c]=viaje.vaiven(); cam.position.set(0,0,0); cam.rotation.set(pit+b,yaw,c); r.render(viaje.esc,cam); pinta=false; }
  if(pinta){ if(arriba){if(innerWidth<innerHeight){cam.position.set(16,112,122);cam.lookAt(6,0,14);}else{cam.position.set(-34,74,112);cam.lookAt(8,0,16);}} else {cam.position.set(X(pos[0]),PISO+OJOS+altura+(modo==='salon'?elev(...pos):0),Z(pos[1]));cam.rotation.set(pit,yaw,0);} detalle(cam.position); cam.updateMatrixWorld(); if(conS){conS=false;contactos();} agua?.refleja(cam); r.shadowMap.needsUpdate=somS; somS=false; r.render(esc,cam); pinta=false; } }
 r.setAnimationLoop(paso);

@@ -1,8 +1,9 @@
 // Mina de cobre a rajo abierto, a escala real: 1 unidad = 1 metro. La forma viene de mina.py (contorno real).
 import * as THREE from 'three';
 import {insiste} from './materiales.js';
+import {creaCarga} from './carga.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
-export async function creaMina({gl,camion,pala,aviso}){ // camion y pala: los mismos modelos del recorrido
+export async function creaMina({gl,camion,pala,aviso,fino=true}){ // camion y pala: los mismos modelos del recorrido
  const esc=new THREE.Scene(), tl=new THREE.TextureLoader(), tx=(u,c)=>insiste(()=>tl.loadAsync(u)).then(t=>{ if(c) t.colorSpace=THREE.SRGBColorSpace; t.anisotropy=8; return t; });
  const [D,g,suelo,cielo,roca]=await Promise.all([insiste(()=>fetch('mina/mina.json').then(r=>{ if(!r.ok) throw Error('mina'); return r.json(); })),insiste(()=>gl.loadAsync('mina/rajo.glb')),tx('mina/suelo.webp',1),tx('luz/cielo.webp',1),tx('tx/roca-d.webp',1)]);
  roca.wrapS=roca.wrapT=THREE.RepeatWrapping; cielo.wrapS=THREE.RepeatWrapping; cielo.repeat.x=-1;
@@ -23,12 +24,12 @@ export async function creaMina({gl,camion,pala,aviso}){ // camion y pala: los mi
  float r3=texture2D(ro,q.yx/410.).g, md=.16, c1=1.-smoothstep(120.,800.,le), c2=1.-smoothstep(900.,5000.,le), ca=1.-smoothstep(.45,.75,pl), hb=fract(vMun.y/15.);
  float n1=ru2(q*.9)*.55+ru2(q*2.3+7.)*.3+ru2(q*5.7+3.)*.15, n2=ru2(q/14.)*.6+ru2(q/5.+9.)*.4;
  float k=mix(1.,.62+.76*n1,.8*c1)*mix(1.,.72+.56*n2,.7*c2)*mix(1.,.6+.4*r3/md,.35);
- float gri=ru2(vec2(q.x/1.7+ru2(q/6.)*2.,vMun.y/7.)), blo=ru2(vec2(q.x/4.5,vMun.y/3.2)+31.);           // cara del banco: grietas de la tronadura, bloques y derrame al pie
+ vec2 qw=vec2(q.x+3.4*ru2(q/5.3+11.)+1.1*ru2(q/1.9),vMun.y+4.6*ru2(q.yx/6.1+4.)+q.x*.21); float gri=ru2(vec2(qw.x/1.7,qw.y/8.))*.62+ru2(vec2(qw.x/.8,qw.y/3.7)+17.)*.38, blo=ru2(vec2(qw.x/4.5+qw.y*.13,qw.y/3.2)+31.)*.6+ru2(qw/1.6+5.)*.4;           // cara del banco: grietas de la tronadura, bloques y derrame al pie
  float cara=mix(1.,.55+.55*smoothstep(.12,.6,gri),.75*c1)*mix(1.,.78+.44*blo,c1)*mix(.86,1.,smoothstep(1.,.86,hb)); cara=mix(cara,.94+.30*(n1-.5),smoothstep(.42,.12,hb+.18*(n2-.5))*c2);
  fo*=clamp(k,.45,1.6)*mix(1.06,.80*cara,ca*max(de,.3));
  fo=mix(fo,vec3(.50,.40,.30)*(.82+.36*n2)*(.9+.2*n1),vDat.x*.8*smoothstep(.6,.9,pl));                  // camino
  diffuseColor.rgb=fo*mix(vec3(.50,.55,.66),vec3(1.),vDat.y);`); };
- g.scene.traverse(o=>{ if(o.isMesh){ o.material=mat; o.frustumCulled=false; } }); esc.add(g.scene);
+ g.scene.traverse(o=>{ if(o.isMesh){ o.material=mat; o.frustumCulled=false; o.receiveShadow=true; if(!o.geometry.attributes.normal) o.geometry.computeVertexNormals(); /* sin normales no recibe sombra */ } }); esc.add(g.scene);
  if(g.scene.getObjectByName('camino')) g.scene.getObjectByName('camino').renderOrder=1;
  const suelos=[]; g.scene.traverse(o=>{ if(o.isMesh) suelos.push(o); }); const ray=new THREE.Raycaster(); ray.far=5000;
  const cota=(x,z)=>{ ray.set(V(x,2000,z),V(0,-1,0)); return ray.intersectObjects(suelos,false)[0]?.point.y??0; };
@@ -58,8 +59,10 @@ export async function creaMina({gl,camion,pala,aviso}){ // camion y pala: los mi
  function mueve(dt){ s0.forEach((c,i)=>{ c.s+=(c.ba?9:-4.5)*dt; if(c.s>LT) c.s-=LT; if(c.s<0) c.s+=LT; en(c.s,c.ba?8:-7,p,d); orienta(c.ba); M4.setPosition(p); if(heroe.visible&&p.distanceToSquared(heroe.position)<4e4) M4.scale(cero); /* junto al camión detallado no va uno simple */ flota.setMatrixAt(i,M4); }); flota.instanceMatrix.needsUpdate=true;
   sH-=4.5*dt; if(sH<LT*.28) sH=LT*.5; en(sH,-11,p,d); orienta(false); heroe.quaternion.setFromRotationMatrix(M4); heroe.position.copy(p); }
  // ---- frente de carguío en el fondo: una pala y dos camiones esperando
- const haciaA=V(C.x-ojo.x,0,C.z-ojo.z).normalize(), fondo=V(C.x,0,C.z).addScaledVector(haciaA,95); { const G=clon(pala,22,30), a=Math.atan2(ojo.x-fondo.x,ojo.z-fondo.z); G.position.copy(fondo).setY(cota(fondo.x,fondo.z)); G.rotation.y=a+1.9; cerca.add(G);
-   for(const [u,v,r] of [[-26,8,.5],[-52,30,.9]]){ const t=clon(camion); t.position.set(fondo.x+u,0,fondo.z+v); t.position.y=cota(t.position.x,t.position.z); t.rotation.y=a+r; cerca.add(t); } fondo.y=G.position.y; }
+ const haciaA=V(C.x-ojo.x,0,C.z-ojo.z).normalize(), fondo=V(C.x,0,C.z).addScaledVector(haciaA,95); fondo.y=cota(fondo.x,fondo.z);
+ const carga=creaCarga({pala,camion,clon,limpio,cota,fondo,giro:Math.atan2(ojo.x-fondo.x,ojo.z-fondo.z)+1.9,camino:{en,LT}}); cerca.add(carga.G);
+ // sombras de verdad solo alrededor de la pala
+ sol.castShadow=true; sol.position.copy(fondo).addScaledVector(S.clone().normalize(),120); sol.target.position.copy(fondo); esc.add(sol.target); sol.shadow.mapSize.set(fino?2048:1024,fino?2048:1024); Object.assign(sol.shadow.camera,{left:-48,right:48,top:48,bottom:-48,near:1,far:260}); sol.shadow.bias=-.0006; sol.shadow.normalBias=.12;
  // ---- comparación: el Estadio Regional (contorno real) y un aerogenerador, a la misma escala
  const comp=new THREE.Group(), lugar=V(C.x,0,C.z).addScaledVector(haciaA,-60); lugar.y=cota(lugar.x,lugar.z)+1; comp.position.copy(lugar); comp.visible=false; esc.add(comp);
  { const f=(pts,k=1)=>{ const s=new THREE.Shape(); pts.forEach(([x,y],i)=>i?s.lineTo(x*k,-y*k):s.moveTo(x*k,-y*k)); return s; }, o=f(D.estadio), P=[], I=[], n=D.estadio.length, ani=[[1,0],[1,17],[.93,18],[.62,2.5]];
@@ -71,6 +74,6 @@ export async function creaMina({gl,camion,pala,aviso}){ // camion y pala: los mi
    const m=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false,fog:false,toneMapped:false,sizeAttenuation:false}); m.map.colorSpace=THREE.SRGBColorSpace; const s=new THREE.Sprite(m); s.center.set(.5,.05); s.userData={w,h:150}; s.position.copy(p); s.renderOrder=9; s.userData.g=grupo; s.visible=false; esc.add(s); rot.push(s); return s; };
  const R={fondo:rotulo('Fondo: unos 600 m más abajo',V(C.x,C.y+4,C.z),0,'rajo'),camion:rotulo('Camión: 15 m de largo',V(),0,'camion'),pala:rotulo('Pala: 20 m de alto',fondo.clone().add(V(0,21,0)),0,'pala'),estadio:rotulo('Estadio Regional',lugar.clone().add(V(0,20,0)),0,'comp')};
  { const o=V().subVectors(C,ojo).setY(0).normalize(), z=ojo.clone().addScaledVector(o,D.cruce+12); R.lado=rotulo(`Al otro lado: ${(D.cruce/1000).toFixed(1).replace('.',',')} km`,z.setY(cota(z.x,z.z)+6),0,'rajo'); }
- const rotulos=(g,fov,alto)=>{ const e=2*Math.tan(fov/114.6)*.5*((alto<700?25:28)/alto)/72*2; for(const s of rot){ s.visible=g.includes(s.userData.g); s.scale.set(s.userData.w*e,s.userData.h*e,1); } comp.visible=g.includes('comp'); MI.visible=g.includes('rajo'); heroe.visible=g.includes('camion'); cerca.visible=g.includes('pala'); };
+ const rotulos=(g,fov,alto)=>{ const e=2*Math.tan(fov/114.6)*.5*((alto<700?25:28)/alto)/72*2; for(const s of rot){ s.visible=g.includes(s.userData.g); s.scale.set(s.userData.w*e,s.userData.h*e,1); } comp.visible=g.includes('comp'); MI.visible=g.includes('rajo'); heroe.visible=g.includes('camion'); cerca.visible=g.includes('pala')||g.includes('carga'); };
  mueve(0); aviso?.();
- return {esc,ojo,mueve,rotulos,zoom(f){ zo.value=f/66; },MI,rot,punto:{rajo:V().lerpVectors(ojo,C,.8).setY(-330),camion:heroe.position,pala:fondo.clone().add(V(-12,7,8)),comp:lugar},R,sigue(){ R.camion.position.copy(heroe.position).add(V(0,8,0)); },datos:D}; }
+ return {esc,ojo,carga,mueve,rotulos,zoom(f){ zo.value=f/66; },MI,rot,punto:{rajo:V().lerpVectors(ojo,C,.8).setY(-330),camion:heroe.position,pala:fondo.clone().add(V(-12,7,8)),comp:lugar},R,sigue(){ R.camion.position.copy(heroe.position).add(V(0,8,0)); },datos:D}; }
