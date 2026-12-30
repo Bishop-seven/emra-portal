@@ -32,7 +32,7 @@
     'emra-videos-home':{src:'videos-home.html',title:'EMRA en videos',h:620,bg:'transparent',radius:'0'},
     'emra-dato-o-mito':{src:'dato-o-mito.html?embed=1',title:'¿Dato o mito? Reto de Minería en Números',h:760,bg:'#F7F1EC',radius:'16px'},
     'emra-estrategicas-home':{src:'estrategicas-home.html',title:'Proyectos estratégicos EMRA',h:560,bg:'transparent',radius:'0'},
-    'emra-proyectos-estrategicos':{src:'proyectos-estrategicos.html',title:'Proyectos Estratégicos EMRA',h:2400,bg:'transparent',radius:'0'},
+    'emra-proyectos-estrategicos':{src:'proyectos-estrategicos.html',title:'Iniciativas Estratégicas EMRA',h:2400,bg:'transparent',radius:'0'},
     'emra-noticias-home':{src:'noticias-home.html',title:'Noticias EMRA',h:2200,bg:'transparent',radius:'0'}
   };
   var frames=[];

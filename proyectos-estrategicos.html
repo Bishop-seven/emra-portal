@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- Sin sección «Última actualización» (pedido 23-nov-2026; el avance se sigue en la Plataforma de gestión).
-     «Proyectos Estratégicos» · subpágina de Actualidad en emra.cl (iframe), versión extendida del carrusel estrategicas-home.html.
+     «Iniciativas Estratégicas» (hasta el 30-dic-2026, «Proyectos Estratégicos») · subpágina de Actualidad en emra.cl (iframe), versión extendida del carrusel estrategicas-home.html.
      Se inserta con mineria-embed.js:  <div id="emra-proyectos-estrategicos"></div>
      Datos: emra-estrategicas.js (ficha y actualizaciones por ID) + emra-proyectos-estrategicos.js (descripción, fotos y video).
      Nombres de empresas privadas ocultos («Empresa privada»), pedido del cliente.
@@ -12,7 +12,7 @@
 <head>
 <meta charset="UTF-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>Proyectos Estratégicos · EMRA</title>
+<title>Iniciativas Estratégicas · EMRA</title>
 <meta name="description" content="Proyectos de la Estrategia Minera para el Bienestar de la Región de Antofagasta presentados en las sesiones de Directorio EMRA."/>
 <link rel="preconnect" href="https://fonts.googleapis.com"/>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
@@ -46,6 +46,11 @@ h1{font-size:clamp(30px,4vw,46px);font-weight:800;line-height:1.08;margin:0 0 10
 /* fotito del proyecto en cada botón */
 .ind button{padding-left:4px}
 .ind .ft{flex:0 0 auto;width:36px;height:36px;border-radius:50%;overflow:hidden;background:var(--card);box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--c);margin-right:2px;display:grid;place-items:center;transition:transform .35s cubic-bezier(.34,1.56,.64,1)}
+/* nombre completo, sin recortar (pedido 30-dic-2026); si no cabe en una línea, baja a la siguiente */
+.ind li{max-width:100%}
+.ind button{max-width:100%;border-radius:26px}
+.ind .n{flex:0 0 auto}
+.ind .nm{min-width:0;line-height:1.3;overflow-wrap:anywhere}
 .ind .ft img{width:100%;height:100%;object-fit:cover;display:block}
 .ind .ft.sin{background:var(--c);color:#fff}
 .ind .ft.sin svg{width:17px;height:17px}
@@ -147,10 +152,8 @@ dl.fi dt{color:var(--mut);font-weight:600}dl.fi dd{margin:0}
   .pr{grid-template-columns:1fr;gap:20px;padding:18px 0 24px}
 }
 @media (max-width:520px){
-  .ind{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin-left:-16px;margin-right:-16px;padding:2px 16px 8px;scroll-snap-type:x mandatory}
-  .ind::-webkit-scrollbar{display:none}
-  .ind li{scroll-snap-align:start;flex:0 0 auto}
-  .ind button{font-size:13px;white-space:nowrap}
+  .ind{flex-direction:column}
+  .ind button{width:100%}
   .ctrl{gap:10px}
   .play .b{width:64px;height:64px;margin:-32px 0 0 -32px}
 }
@@ -163,7 +166,7 @@ dl.fi dt{color:var(--mut);font-weight:600}dl.fi dd{margin:0}
 <body>
 <div class="w">
   <header>
-    <h1>Proyectos Estratégicos</h1>
+    <h1>Iniciativas Estratégicas</h1>
     <p class="intro">Proyectos de la Estrategia Minera 2023–2050 presentados en las sesiones de Directorio: qué buscan, a qué objetivo estratégico aportan y el material que se mostró en cada sesión.</p>
   </header>
   <nav aria-label="Elegir proyecto"><ul class="ind" id="ind" role="tablist"></ul></nav>
@@ -244,8 +247,8 @@ function info(x){
 const fotito=x=>x.portada||(x.fotos&&x.fotos[0]&&x.fotos[0].src)||(x.yt?`https://i.ytimg.com/vi/${x.yt}/mqdefault.jpg`:'');
 const ftHTML=x=>{const s=fotito(x);return s?`<span class="ft" aria-hidden="true"><img src="${esc(s)}" alt="" loading="lazy" width="36" height="36"></span>`
   :`<span class="ft sin" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.1-7-11.5A7 7 0 0 1 19 9.5C19 14.9 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></span>`;};
-$('#ind').innerHTML=L.map((x,i)=>`<li role="presentation"><button role="tab" id="tab-${x.ancla}" data-i="${i}" aria-selected="false" aria-controls="${x.ancla}" tabindex="-1" style="--c:${OEC[x.k]}">${ftHTML(x)}<span class="n">${x.ids.map(i=>'ID '+i).join(' · ')}</span>${esc(corta(x.nom,38))}</button></li>`).join('');
-const siguiente=i=>{const n=L[(i+1)%L.length];return `<button class="sig" data-i="${(i+1)%L.length}" style="--cn:${OEC[n.k]}"><span style="flex:1"><small>Siguiente proyecto</small><b>${esc(corta(n.nom,70))}</b></span><span class="fx" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></button>`;};
+$('#ind').innerHTML=L.map((x,i)=>`<li role="presentation"><button role="tab" id="tab-${x.ancla}" data-i="${i}" aria-selected="false" aria-controls="${x.ancla}" tabindex="-1" style="--c:${OEC[x.k]}">${ftHTML(x)}<span class="n">${x.ids.map(i=>'ID '+i).join(' · ')}</span><span class="nm">${esc(x.nom)}</span></button></li>`).join('');
+const siguiente=i=>{const n=L[(i+1)%L.length];return `<button class="sig" data-i="${(i+1)%L.length}" style="--cn:${OEC[n.k]}"><span style="flex:1"><small>Siguiente proyecto</small><b>${esc(n.nom)}</b></span><span class="fx" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg></span></button>`;};
 $('#lista').innerHTML=L.map((x,i)=>`<article class="pr" id="${x.ancla}" role="tabpanel" style="--c:${OEC[x.k]}" aria-labelledby="${x.ancla}-t">
   <span class="fondo" aria-hidden="true">${esc(x.ids.join('·'))}</span>
   <div class="media">${media(x)}</div><div class="info">${info(x).replace('<h2>',`<h2 id="${x.ancla}-t">`)}${L.length>1?siguiente(i):''}</div></article>`).join('')
